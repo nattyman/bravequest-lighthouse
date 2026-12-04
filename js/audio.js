@@ -717,7 +717,9 @@ const SFX_LIST={
   // magical reveal (the reward moment, a freed negative, the chest) and victory (bosses, a new heart)
   'reward_sting-1':{peak:0.04}, 'reward_sting-2':{peak:0.495}, 'reward_sting-3':{peak:0.275}, 'reward_sting-4':{peak:0.12},   // sparkling reveal
   'victory-1':{peak:1.085}, 'victory-2':{peak:2.105}, 'victory-3':{peak:2.175},   // orchestral victory
-  hound_flee:{peak:0.195}, hound_death:{peak:0.525}
+  hound_flee:{peak:0.195}, hound_death:{peak:0.525},
+  // the Drowned (leveled from Heath's ElevenLabs take, 2026-12-04)
+  drowned_windup:{peak:0.175}   // groan over the grab / lurch wind-up
 };
 const sfxBuf={}, sfxGroups={};
 for(const stem in SFX_LIST){ const base=stem.replace(/-\d+$/,''); (sfxGroups[base]=sfxGroups[base]||[]).push(stem); }
@@ -885,9 +887,10 @@ function houndSound(m,s,prev,t,out){
   else if(s==='flee'){ if(!playSfx('hound_flee',{pos:hp,ref:5,gain:.85,vary:.06}))S.shriek(t,{dest:out,f:1500,g:.08}); }
   else if(s==='dying'){ playSfx('hound_death',{pos:hp,ref:6,gain:.9,vary:.04}); }
 }
-/* The Drowned (north island graveyard, monsters.js): a waterlogged groan over the grab / lurch wind-up, started partway in
-   so its peak lands as the arms come down (lead = grabWind 1.05 s or lurchWind 1.3 s). Recorded file: sfx/drowned_windup.mp3
-   (made in ElevenLabs); until its stem is in SFX_LIST the synth groan below stands in. */
+/* The Drowned (north island graveyard, monsters.js): a waterlogged groan over the grab / lurch wind-up (lead = grabWind
+   1.05 s or lurchWind 1.3 s). Recorded file: sfx/drowned_windup.mp3 (made in ElevenLabs). peakAt would start a longer take
+   partway in so its peak lands as the arms come down; this one peaks 0.175 s in, so it plays from the start of the wind-up.
+   If the file is missing the synth groan below stands in. */
 const drownedSeen=new WeakMap();
 function drownedSnd(m){
   if(!ctx)return; const P=G.player, prev=drownedSeen.get(m), s=m.state; if(prev===s)return; drownedSeen.set(m,s);
