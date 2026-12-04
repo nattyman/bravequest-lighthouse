@@ -719,7 +719,25 @@ const SFX_LIST={
   'victory-1':{peak:1.085}, 'victory-2':{peak:2.105}, 'victory-3':{peak:2.175},   // orchestral victory
   hound_flee:{peak:0.195}, hound_death:{peak:0.525},
   // the Drowned (leveled from Heath's ElevenLabs take, 2026-12-04)
-  drowned_windup:{peak:0.175}   // groan over the grab / lurch wind-up
+  drowned_windup:{peak:0.175},   // groan over the grab / lurch wind-up
+  // Brinelings (ElevenLabs takes, cut and leveled 2026-12-04; played by caveMonster below)
+  'brineling_chitter-1':{peak:0.095}, 'brineling_chitter-2':{peak:0.035}, 'brineling_chitter-3':{peak:0.035}, 'brineling_chitter-4':{peak:0.225},   // claws raised and rattling (wind-up), and now and then while it roams
+  'brineling_scuttle-1':{peak:0.015}, 'brineling_scuttle-2':{peak:0.015}, 'brineling_scuttle-3':{peak:0.025}, 'brineling_scuttle-4':{peak:0.015},   // one leg tick per stretch of ground covered
+  'brineling_snap-1':{peak:0.025}, 'brineling_snap-2':{peak:0.015},   // the claw snap
+  'brineling_hurt-1':{peak:0.205}, 'brineling_hurt-2':{peak:0.255},   // squeal when struck
+  'brineling_death-1':{peak:0.545}, 'brineling_death-2':{peak:0.195},   // crushed shell
+  // the Nameless (ElevenLabs takes, 2026-12-04; namelessSnd)
+  'nameless_murmur-1':{peak:0.175}, 'nameless_murmur-2':{peak:1.265},   // wordless murmur while one is near
+  'nameless_grab-1':{peak:0.445}, 'nameless_grab-2':{peak:0.265},   // moan over the grab wind-up
+  'nameless_hurt-1':{peak:0.085}, 'nameless_hurt-2':{peak:0.095},   // thump into cloth and paper
+  'nameless_death-1':{peak:0.375}, 'nameless_death-2':{peak:0.555},   // a sigh as it goes
+  // the Vigilants (ElevenLabs takes, 2026-12-04; vigilantSnd, and temple_boss.js for the burn)
+  'vigilant_glance-1':{peak:0.025}, 'vigilant_glance-2':{peak:0.015},   // a blow skidding off the ink skin
+  'vigilant_windup-1':{peak:0.125}, 'vigilant_windup-2':{peak:0.095},   // sleeves rising before the sweep
+  'vigilant_hiss-1':{peak:0.275}, 'vigilant_hiss-2':{peak:0.325},   // it turns toward your light
+  'vigilant_burn-1':{peak:0.695}, 'vigilant_burn-2':{peak:0.205},   // the ink skin charring away
+  'vigilant_hurt-1':{peak:0.025}, 'vigilant_hurt-2':{peak:0.035},   // grunt when struck
+  'vigilant_death-1':{peak:0.825}, 'vigilant_death-2':{peak:0.595}   // breath dissolving into fog
 };
 const sfxBuf={}, sfxGroups={};
 for(const stem in SFX_LIST){ const base=stem.replace(/-\d+$/,''); (sfxGroups[base]=sfxGroups[base]||[]).push(stem); }
@@ -1248,9 +1266,9 @@ function caveMonster(m){
     if(s!==prev&&/attack|snap|pinch|bite|strike/.test(s))cfx('brineling_snap',bpos(),'snap',{ref:4});
     // scuttle clicks by distance travelled
     const mv=Math.hypot(m.pos.x-M.last.x,m.pos.z-M.last.z); M.last.copy(m.pos);
-    if(mv<2){ M.acc+=mv; if(M.acc>.22){ M.acc=0; cfx('brineling_scuttle',bpos(),'scuttle',{ref:3,arg:rnd(.025,.05)}); } }
+    if(mv<2){ M.acc+=mv; if(M.acc>.22){ M.acc=0; const sg=rnd(.025,.05); cfx('brineling_scuttle',bpos(),'scuttle',{ref:3,arg:sg,sfx:{gain:sg/.05}}); } }
     if(/eat|feed|nibble/.test(s)&&(M.nib-=dt)<=0){ M.nib=rnd(.2,.32); CS.nibble(t,at(bpos(),3)); }
-    if((M.chit-=dt)<=0){ const hunting=s&&s!=='idle'; M.chit=hunting?rnd(.8,2):rnd(1.8,4.5); if(d<20)cfx('brineling_chitter',bpos(),'chitter',{ref:3,arg:hunting?.06:.04}); }
+    if((M.chit-=dt)<=0){ const hunting=s&&s!=='idle'; M.chit=hunting?rnd(.8,2):rnd(1.8,4.5); if(d<20)cfx('brineling_chitter',bpos(),'chitter',{ref:3,arg:hunting?.06:.04,sfx:{gain:hunting?.7:.45}}); }   // quieter than the wind-up rattle, as the synth is
     return;
   }
   // the Undertow
