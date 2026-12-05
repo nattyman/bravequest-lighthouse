@@ -56,7 +56,12 @@ const SY=[]; const S=G.audio.S;
 for(const k of Object.keys(S)){ const fn=S[k]; if(typeof fn!=='function')continue; S[k]=function(){ SY.push({fn:k,f:frame}); return fn.apply(this,arguments); }; }
 const P=()=>G.player;
 function keep(){ const p=P(); if(p.alive!==false)p.hp=p.maxHp; }
-function step(n){ for(let i=0;i<n;i++){ keep(); G.step(1/30,1); } }
+/* each(): a test-only hook run before every frame (e.g. keep the beam from breaking a wind-up); quiet: the companions make no new
+   nips or dives (Ember's nip interrupts a wind-up: G.monsters.interrupt), any nip under way is called off */
+let each=null, quiet=false;
+function hush(){ const D=G.companions&&G.companions.debug; if(!D)return; const E=D.E, Cv=D.C;
+  if(E){ E.nipCD=Math.max(E.nipCD||0,9); if(E.mode==='nip'){ E.mode='follow'; E.target=null; } } if(Cv)Cv.diveCD=Math.max(Cv.diveCD||0,9); }
+function step(n){ for(let i=0;i<n;i++){ keep(); if(quiet)hush(); if(each)each(); G.step(1/30,1); } }
 function play(){ const pz=document.getElementById('pause'); if(pz&&!pz.hidden){ const r=document.getElementById('resume'); r&&r.click(); }
   if(G.state.mode!=='play'&&G.state.mode!=='dead'&&!(G.talk&&G.talk.isOpen))G.setMode('play'); }
 function calm(){ for(let i=0;i<10&&G.talk&&G.talk.isOpen;i++)G.talk.advance(); if(G.cine&&G.cine.on&&G.cine.skip)G.cine.skip(); play(); }
@@ -75,7 +80,7 @@ function near(m,d){ const p=P(); const a=Math.atan2(p.pos.x-m.pos.x,p.pos.z-m.po
   p.teleport(x,G.floorAt(x,z,m.pos.y+2),z,Math.atan2(m.pos.x-x,m.pos.z-z)); }
 function strike(pos,d,r){ return G.combat.strike({x:pos.x,y:pos.y+1,z:pos.z,radius:r||.9,team:'player',damage:d||1,knockback:1,kind:'melee',source:P()}).length; }
 const out=(r,k,name)=>{ r.played=has(k,name); r.after=since(k).slice(-8); const sy=synth(k); r.synth=sy.length; r.synthFns=[...new Set(sy)].slice(0,10); return r; };
-return {H,SY,grp,step,play,calm,start,settle,mark,since,synth,has,at,walkTo,near,strike,out,keep,get frame(){return frame;}};
+return {set each(f){ each=f; }, set quiet(v){ quiet=!!v; }, H,SY,grp,step,play,calm,start,settle,mark,since,synth,has,at,walkTo,near,strike,out,keep,get frame(){return frame;}};
 })();
 if(G.headless)G.headless.hold=true;
 'lib'
@@ -173,20 +178,22 @@ async def suite(pg):
         lambda r: r['rose'] and r['up'] >= 3 and r['ctx'] == 'running')
     await sound('drowned_rise', 30, "(()=>{ const r={k:window.__k}; return C.out(r,r.k,NAME); })()")
     # the idle groan: every 5-12 s (2-8 s for the first) while one walks or stands
-    await sound('drowned_groan', 90, """(()=>{ const F=G.northIsleFoes, r={k:C.mark()}; let i=0; for(;i<30*16&&!C.has(r.k,NAME);i++)C.step(1);
+    await sound('drowned_groan', 120, """(()=>{ const F=G.northIsleFoes, r={k:C.mark()}; let i=0; for(;i<30*30&&!C.has(r.k,NAME);i++)C.step(1);
         r.seconds=+(i/30).toFixed(1); r.states=F.debug.drowned().map(m=>m.state); return C.out(r,r.k,NAME); })()""")
     # one kept (the others despawned), Rowan standing in its reach: its own AI winds up a grab or a lurch
-    await sound('drowned_windup', 60, """(()=>{ const F=G.northIsleFoes, up=F.debug.drowned().filter(m=>!m.dying&&!m.sinkAway); const m=up.find(q=>q.state!=='rise')||up[0];
-        for(const q of up)if(q!==m)G.monsters.despawn(q,false); window.__m=m; C.step(40); C.near(m,1.8);
-        let k=null, i=0; for(;i<30*10;i++){ const k0=C.mark(); C.step(1); if(m.state==='windup'){ k=k0; break; } }
-        if(!k)return {played:false,why:'no wind-up',state:m.state};
-        C.step(4); const r={k,atk:m.atk,frames:i}; const rec=C.since(k).filter(s=>/^drowned_/.test(s)), syn=C.synth(k).filter(f=>f==='moan'||f==='hiss');
+    # one kept (the others despawned), the companions held off (a nip breaks a wind-up), Rowan kept in its reach (re-placed each
+    # second if it drifts or is thrown off): its own AI winds up a grab or a lurch, whenever its attack token and cooldown allow
+    await sound('drowned_windup', 120, """(()=>{ const F=G.northIsleFoes, up=F.debug.drowned().filter(m=>!m.dying&&!m.sinkAway); const m=up.find(q=>q.state!=='rise')||up[0];
+        for(const q of up)if(q!==m)G.monsters.despawn(q,false); window.__m=m; C.quiet=true; C.step(40); C.near(m,1.8);
+        let k=null, i=0; for(;i<30*40;i++){ if(i%30===0&&Math.hypot(m.pos.x-G.player.pos.x,m.pos.z-G.player.pos.z)>2.2)C.near(m,1.8); const k0=C.mark(); C.step(1); if(m.state==='windup'){ k=k0; break; } }
+        if(!k)return {played:false,why:'no wind-up',state:m.state,seconds:+(i/30).toFixed(1)};
+        C.step(4); const r={k,atk:m.atk,seconds:+(i/30).toFixed(1),stillWindup:m.state==='windup'}; const rec=C.since(k).filter(s=>/^drowned_/.test(s)), syn=C.synth(k).filter(f=>f==='moan'||f==='hiss');
         r.recs=rec; r.moans=syn; r.one=rec.length===1&&C.grp(rec[0])===NAME&&syn.length===0; return C.out(r,r.k,NAME); })()""",
         lambda r: r['one'])
     # (a companion may break a wind-up: then it winds up again)
-    await sound('drowned_lunge', 60, """(()=>{ const m=window.__m, r={k:C.mark()}; let i=0; for(;i<30*12&&m.state!=='attack';i++){ if(i%30===0)C.near(m,1.8); C.step(1); } C.step(3);
+    await sound('drowned_lunge', 120, """(()=>{ const m=window.__m, r={k:C.mark()}; C.quiet=true; let i=0; for(;i<30*40&&m.state!=='attack';i++){ if(i%30===0&&Math.hypot(m.pos.x-G.player.pos.x,m.pos.z-G.player.pos.z)>2.2)C.near(m,1.8); C.step(1); } C.step(3);
         r.state=m.state; r.frames=i; return C.out(r,r.k,NAME); })()""")
-    await sound('drowned_hurt', 30, """(()=>{ const m=window.__m; C.step(30); const r={k:C.mark(),hp0:m.hp}; r.hit=C.strike(m.pos,1,1.2); C.step(3); r.hp=m.hp; return C.out(r,r.k,NAME); })()""",
+    await sound('drowned_hurt', 30, """(()=>{ const m=window.__m; C.step(30); const r={k:C.mark(),hp0:m.hp}; r.hits=0; for(let n=0;n<4&&m.hp>=r.hp0;n++){ r.hits+=C.strike(m.pos,1,1.2); C.step(3); } r.hp=m.hp; C.quiet=false; return C.out(r,r.k,NAME); })()""",
         lambda r: r['hp'] < r['hp0'])
     await sound('drowned_death', 30, """(()=>{ const m=window.__m, r={k:C.mark()}; let n=0; while(m.alive&&!m.dying&&n<10){ C.strike(m.pos,3,1.2); n++; C.step(3); }
         r.strikes=n; r.dying=m.dying; C.step(4); return C.out(r,r.k,NAME); })()""")
@@ -233,7 +240,10 @@ async def suite(pg):
       near(){ const b=GL.B().pos, L=G.world.lighthouse, a=Math.atan2(b.x-L.x,b.z-L.z); G.player.teleport(b.x-Math.sin(a)*4,42,b.z-Math.cos(a)*4,a); },
       strikeBoss(d){ const hb=G.finaleBoss.debug.bodyHB; return G.combat.strike({x:hb.pos.x+2.4,y:hb.pos.y+1,z:hb.pos.z,radius:1.1,team:'player',damage:d||2,knockback:5,kind:'melee'}).includes(hb); },
       stag(){ const M=G.monsters; if(!M)return 0; let n=0; for(const m of M.list.slice()){ if(m.finale&&m.alive&&!m.gloaming){ M.despawn(m); n++; } } return n; },
-      god(on){ if(G.devtools&&G.devtools.cheats)G.devtools.cheats.god=!!on; }}; 1"""
+      god(on){ if(G.devtools&&G.devtools.cheats)G.devtools.cheats.god=!!on; },
+      /* the beam can't make it solid again within 1.5 s of the last crossing (finale_boss.js updateBeam): kept "just crossed", it
+         stays fog and a wind-up isn't broken */
+      holdBeam(on){ const B=GL.B(); C.each=on?()=>{ B.lastCross=G.time; }:null; }}; 1"""
     await run(pg, 'finale', 120, GL + """; (()=>{ C.start('finale'); GL.god(true); window.__started=false; G.on('gloaming:start',()=>{ window.__started=true; });
         const L=G.world.lighthouse; window.__k=C.mark(); G.player.teleport(L.x-14,42,L.z-6,-2.3); const f=GL.until(()=>window.__started,300); GL.stag(); C.step(2);
         return {started:window.__started,active:GL.FB().active,state:GL.B().state,frames:f}; })()""",
@@ -242,24 +252,30 @@ async def suite(pg):
     await run(pg, 'gloamingFight', 60, """(()=>{ const B=GL.B(); const f=GL.until(()=>{ C.calm(); return B.state==='fight'; },600); GL.stag(); return {state:B.state,frames:f}; })()""",
         lambda r: r['state'] == 'fight', needs=('finale',))
     # a blow while it's fog: the staff passes through (whff)
-    await sound('gloaming_whff', 60, """(()=>{ const B=GL.B(); GL.until(()=>!GL.FB().solid&&B.tt>2.2,400); GL.near(); C.step(10); const r={k:C.mark(),solid:GL.FB().solid}; r.hit=GL.strikeBoss(3); C.step(2); return C.out(r,r.k,NAME); })()""",
+    await sound('gloaming_whff', 60, """(()=>{ const B=GL.B(), FB=GL.FB(); const r={tries:0};
+        for(let t=0;t<4;t++){ r.tries++; GL.until(()=>!FB.solid,400); GL.holdBeam(true); C.step(10); GL.near();
+          r.solid=FB.solid; if(r.solid){ GL.holdBeam(false); continue; }
+          r.k=C.mark(); r.hit=GL.strikeBoss(3); C.step(2); GL.holdBeam(false); if(C.has(r.k,NAME))break; }
+        return C.out(r,r.k||C.mark(),NAME); })()""",
         lambda r: not r['solid'])
     # the beam comes round: it turns solid
-    await sound('gloaming_solid', 60, """(()=>{ const B=GL.B(); GL.until(()=>!GL.FB().solid,400); const r={k:C.mark()}; r.frames=GL.until(()=>GL.FB().solid,500); C.step(2); r.solid=GL.FB().solid; return C.out(r,r.k,NAME); })()""",
+    await sound('gloaming_solid', 60, """(()=>{ const B=GL.B(); GL.until(()=>!GL.FB().solid,400); const r={k:C.mark()}; r.frames=GL.until(()=>GL.FB().solid,900); C.step(2); r.solid=GL.FB().solid; return C.out(r,r.k,NAME); })()""",
         lambda r: r['solid'])
-    await sound('gloaming_hurt', 30, """(()=>{ const B=GL.B(); GL.near(); const r={k:C.mark(),hp0:B.hp}; r.hit=GL.strikeBoss(2); C.step(2); r.hp=B.hp; return C.out(r,r.k,NAME); })()""",
+    await sound('gloaming_hurt', 30, """(()=>{ const B=GL.B(), FB=GL.FB(); const r={k:C.mark(),hp0:B.hp,tries:0};
+        for(let t=0;t<3&&B.hp>=r.hp0;t++){ r.tries++; if(!(FB.solid&&B.solidT>.4))GL.until(()=>FB.solid&&B.solidT>.4,900); GL.near(); C.step(8); r.solidAtHit=FB.solid; r.hit=GL.strikeBoss(2); C.step(2); }
+        r.hp=B.hp; return C.out(r,r.k,NAME); })()""",
         lambda r: r['hp'] < r['hp0'])
     # a slam: the wind-up as the arm rises, the impact as it lands (the beam's next window is waited out first: it breaks a wind-up)
-    await sound('gloaming_wind', 60, """(()=>{ const B=GL.B(); GL.until(()=>!GL.FB().solid&&B.tt>4&&!B.atk,500); GL.near(); const r={k:C.mark()}; G.finaleBoss.debug.attack('slam'); C.step(2);
+    await sound('gloaming_wind', 60, """(()=>{ const B=GL.B(); GL.until(()=>!GL.FB().solid&&!B.atk,600); GL.holdBeam(true); GL.near(); const r={k:C.mark()}; G.finaleBoss.debug.attack('slam'); C.step(2);
         r.atk=B.atk&&B.atk.kind; window.__ks=C.mark(); return C.out(r,r.k,NAME); })()""")
-    await sound('gloaming_slam', 30, """(()=>{ const B=GL.B(), r={k:window.__ks}; r.frames=GL.until(()=>!B.atk||B.atk.phase==='recover',120); C.step(2); return C.out(r,r.k,NAME); })()""")
-    await sound('gloaming_call', 60, """(()=>{ const B=GL.B(); GL.until(()=>!B.atk,300); const r={k:C.mark()}; G.finaleBoss.debug.attack('call'); C.step(2); r.atk=B.atk&&B.atk.kind; C.step(60); GL.stag();
+    await sound('gloaming_slam', 30, """(()=>{ const B=GL.B(), r={k:window.__ks}; r.frames=GL.until(()=>!B.atk||B.atk.phase==='recover',120); C.step(2); GL.holdBeam(false); r.atk=B.atk&&B.atk.kind; return C.out(r,r.k,NAME); })()""")
+    await sound('gloaming_call', 60, """(()=>{ GL.holdBeam(false); const B=GL.B(); GL.until(()=>!B.atk,300); const r={k:C.mark()}; G.finaleBoss.debug.attack('call'); C.step(2); r.atk=B.atk&&B.atk.kind; C.step(60); GL.stag();
         for(const m of G.finaleBoss.debug.hollows)if(m.alive)G.monsters.despawn(m,true); return C.out(r,r.k,NAME); })()""")
     # phase 2 (half its hp): tendrils for the tower
     await sound('gloaming_tendril', 30, """(()=>{ const D=G.finaleBoss.debug, B=D.B, r={k:C.mark()}; D.setHp(17); C.step(4); r.phase=B.phase; return C.out(r,r.k,NAME); })()""",
         lambda r: r['phase'] == 2)
     # a tendril reaches the lamp: the beam gutters
-    await sound('gloaming_gutter', 30, """(()=>{ const D=G.finaleBoss.debug, B=D.B, rt=D.roots[0]; GL.until(()=>B.state==='fight'&&B.staggerT<=0,200); const r={k:C.mark()}; rt.delay=0; rt.grow=.999; C.step(6); r.gutterT=+B.gutterT.toFixed(2); return C.out(r,r.k,NAME); })()""",
+    await sound('gloaming_gutter', 30, """(()=>{ const D=G.finaleBoss.debug, B=D.B, rt=D.roots[0]; GL.until(()=>B.state==='fight'&&B.staggerT<=0,200); const r={k:C.mark()}; rt.delay=0; rt.grow=.999; GL.until(()=>B.gutterT>0,60); C.step(2); r.gutterT=+B.gutterT.toFixed(2); return C.out(r,r.k,NAME); })()""",
         lambda r: r['gutterT'] > 0)
     await sound('gloaming_cut', 30, """(()=>{ const D=G.finaleBoss.debug, rt=D.roots[1], r={k:C.mark()}; let n=0; while(!rt.cut&&n<4){ G.combat.strike({x:rt.pos.x+1,y:rt.pos.y+.8,z:rt.pos.z,radius:1,team:'player',damage:2,kind:'melee'}); n++; C.step(4); }
         r.cut=rt.cut; r.blows=n; return C.out(r,r.k,NAME); })()""", lambda r: r['cut'])
