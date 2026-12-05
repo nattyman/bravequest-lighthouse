@@ -325,8 +325,9 @@ async def suite(pg, mode, refused):
     await run(pg, sfx('cave'), 60, """(()=>{ G.cave.enter('mouth',{instant:true}); C.step(20); C.calm(); if(!G.cave.inside){ G.debugEnterCave('mouth'); C.calm(); } C.step(20);
         return {inside:G.cave.inside,audio:G.audio.cave.active}; })()""", lambda r: r['inside'] and r['audio'], needs=(sfx('island'),))
     # the lap at the waterline: its timer runs on the audio clock, at most 3.2 s apart: stepped with 50 ms waits for up to 8 s
-    await sound('cave_lap', 'cave', 30, """(async()=>{ const r={k:C.mark()}, t0=performance.now(); let hit=false;
-        while(performance.now()-t0<8000&&!hit){ C.step(2); await new Promise(f=>setTimeout(f,50)); hit=C.H.some(e=>e.f>=r.k.f&&C.grp(e.stem)===NAME)||C.SY.some(e=>e.f>=r.k.f&&e.fn==='CS.slap'); }
+    # (and at least 80 rounds, so a runner that stalls inside one step can't spend the whole wall budget on a frame or two)
+    await sound('cave_lap', 'cave', 120, """(async()=>{ const r={k:C.mark()}, t0=performance.now(); let hit=false;
+        for(let i=0;(i<80||performance.now()-t0<8000)&&!hit;i++){ C.step(2); await new Promise(f=>setTimeout(f,50)); hit=C.H.some(e=>e.f>=r.k.f&&C.grp(e.stem)===NAME)||C.SY.some(e=>e.f>=r.k.f&&e.fn==='CS.slap'); }
         r.info={wall:+((performance.now()-t0)/1000).toFixed(1)}; return r; })()""")
     # cave_puzzles.js: cave:veinDry {room}; cave:seal {id, state:'seen'} (the seal's place from the payload); monsters.js: brineling:splash {pos}; cave_boss.js: cave:page
     await sound('cave_vein_dry', 'cave', 30, """(()=>{ const r={k:C.mark()}; G.emit('cave:veinDry',{room:'mouth'}); C.step(2); return r; })()""")
@@ -339,8 +340,9 @@ async def suite(pg, mode, refused):
     await run(pg, sfx('undercroft'), 120, """(()=>{ const B=G.undercroftBoss; C.wild=true; const room=B.debug.enter('cellars'); C.calm(); C.step(15); return {room,inside:G.audio.undercroft.active}; })()""",
         lambda r: r['inside'], needs=(sfx('island'),))
     # the beam creak: the first one 6 s (audio clock) after coming in, then every 9-18 s: stepped with 50 ms waits for up to 25 s
-    await sound('uc_creak', 'undercroft', 45, """(async()=>{ const r={k:C.mark()}, t0=performance.now(); let hit=false;
-        while(performance.now()-t0<25000&&!hit){ C.step(2); await new Promise(f=>setTimeout(f,50)); hit=C.H.some(e=>e.f>=r.k.f&&C.grp(e.stem)===NAME)||C.SY.some(e=>e.f>=r.k.f&&e.fn==='US.creak'); }
+    # (and at least 200 rounds, for the same reason as the lap)
+    await sound('uc_creak', 'undercroft', 180, """(async()=>{ const r={k:C.mark()}, t0=performance.now(); let hit=false;
+        for(let i=0;(i<200||performance.now()-t0<25000)&&!hit;i++){ C.step(2); await new Promise(f=>setTimeout(f,50)); hit=C.H.some(e=>e.f>=r.k.f&&C.grp(e.stem)===NAME)||C.SY.some(e=>e.f>=r.k.f&&e.fn==='US.creak'); }
         r.info={wall:+((performance.now()-t0)/1000).toFixed(1)}; return r; })()""")
     # a Nameless of the cellars' own pack, pinned 3 m off in 'chase', then put into 'attack' (the lunge)
     await run(pg, sfx('nameless'), 60, """(()=>{ const m=C.only('nameless'); window.__m=m; if(!m)return {nameless:false}; window.__hold={m,state:'chase',pos:C.off(3)}; C.step(6); return {nameless:true,state:m.state}; })()""",
