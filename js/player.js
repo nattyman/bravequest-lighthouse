@@ -1345,6 +1345,11 @@ function locomotion(dt,wish,mag,ctl,busy){
       if(aim.k>.3)P.heading=U.dampAngle(P.heading,cam.yaw,16,dt); // over-the-shoulder aim: face where the reticle looks, strafe
       else if(mag>.08){const a=Math.atan2(wish.x,wish.z); P.heading=U.dampAngle(P.heading,a,8,dt);}
       hv.x=damp(hv.x,wish.x*target,10,dt); hv.z=damp(hv.z,wish.z*target,10,dt);
+    }else if(G.lens&&G.lens.focused){
+      // the Vigil Lens focused: face where the beam points (the camera) and strafe, as with the staff's aim, so the light
+      // leaves the front of the lantern instead of crossing the Traveler
+      P.heading=U.dampAngle(P.heading,cam.yaw,14,dt);
+      hv.x=damp(hv.x,wish.x*target,10,dt); hv.z=damp(hv.z,wish.z*target,10,dt);
     }else if(mag>.08){
       const a=Math.atan2(wish.x,wish.z), diff=U.angDiff(a,P.heading);
       if(Math.abs(diff)>2.5&&spd>5.5){ // skid-turn
