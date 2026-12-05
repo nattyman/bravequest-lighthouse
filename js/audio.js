@@ -694,7 +694,16 @@ function setOverride(name){ rec.override=(name&&STATES.indexOf(name)>=0)?name:nu
 /* ---------- recorded sound effects (sfx/*.mp3, made by Heath in Suno) ----------
    SFX_LIST holds file stems. Variants named <name>-2, <name>-3 … are grouped with <name>
    and picked at random. `peak` (s) = loudest moment, used to land cues on the beat they warn of.
-   Every recorded sound has a synthesized fallback, so a missing file never goes silent. */
+   Every recorded sound has a synthesized fallback, so a missing file never goes silent.
+   Loading is lazy, by area (SFX_PACKS, below the list): the `core` pack (Rowan, the lantern and lighthouse, the companions,
+   the island's own creatures, the stings: anything that can play anywhere) is fetched at startup and never freed; each other
+   pack (the Stag, the cave, the brinelings, the Undercroft, the temple, the north island, the finale) is fetched and decoded
+   when the player is in or near its area (sfxWants(), polled twice a second from the audio system's update) and freed about
+   90 s after it stops being wanted. Until a pack has loaded, its sounds play their synth fallback. `?sfx=all` loads every
+   pack at startup and keeps it (the suites that assert on recordings use it).
+   Adding a recording: add its stem here, and if its name doesn't already match a rule in SFX_PACKS, add the name or its
+   prefix to the pack of the area where it plays (core when it can play anywhere). With ?debug a stem that matches no
+   rule is reported once at startup (console.warn) and loads with core. */
 const SFX_LIST={
   hollow_whispers_loop:{loop:true},
   hollow_notice:{peak:1.07},
@@ -895,19 +904,61 @@ const SFX_LIST={
   'negative_dissolve-1':{peak:0.265}, 'negative_dissolve-2':{peak:0.025},   // a freed negative's ink evaporating
   'halloran_murmur-1':{peak:0.395}, 'halloran_murmur-2':{peak:0.565}, 'halloran_murmur-3':{peak:0.245}   // Halloran's wordless speech
 };
+/* Packs: which recordings load together, by the area they play in. Each entry is a group name (the stem without -N), or a
+   prefix when it ends in '_'; the longest match wins (cave_jar_ beats cave_), and a stem that matches nothing goes to core.
+   Checked against where each sound is really played (2026-12-05):
+   - core: Rowan and his techniques (audio.js, combat.js), the lantern, the lighthouse door and the lamp (lamp:placed is the
+     cure in the lamp room, not the finale), the companions, potions, oils and foraging, the island's Hollows and Shade Hounds
+     (they also come up in the dungeons, the fog and the finale), the stings, the boat parts and the patching (on the main
+     island), and the moth jar (cave_jar_*: a cave reward, but carried and used anywhere).
+   - brineling: its own pack because the crabs live both in the sea cave and on the north island (northisle_foes.js). */
+const SFX_PACKS={
+  core:['staff_','bolt_hit','rowan_','step_','potion_','oil_','forage_pick','kiln_scrape','temper_strike',
+    'lantern_','tower_door_dark','tower_enter','lamp_placed','ember_','corvin_','bundle_drop','seachest_open',
+    'hollow_','hound_','owl_hoot','tree_creak','halloran_murmur','negative_dissolve','reward_sting','victory','boat_','cave_jar_'],
+  stag:['stag_'],                                              // the Hollow Stag's arena (monsters.js startStag)
+  cave:['cave_','undertow_'],                                  // the Drowned Keepers' Cave and its boss
+  brineling:['brineling_'],                                    // the cave's channel and the north island's beaches
+  undercroft:['uc_','nameless_','crane_'],                     // the Hamlet Undercroft, the Nameless, the Tithe-Keeper
+  temple:['tp_','vigilant_','answer_','seam_close'],           // the Vigil temple, the Vigilants, the Answer
+  north:['drowned_','giant_','nc_','tobias_','cairn_','tower_door_barred'],   // the north island, its cave and its fire tower
+  finale:['gloaming_']                                         // the Gloaming at the lighthouse
+};
+const PACK_NAMES=Object.keys(SFX_PACKS);
+const sfxBase=s=>String(s).replace(/-\d+$/,'');
+function packRule(name){ const b=sfxBase(name); let best=null, len=-1;
+  for(const p of PACK_NAMES)for(const r of SFX_PACKS[p]){ const hit=r.endsWith('_')?b.startsWith(r):b===r; if(hit&&r.length>len){ best=p; len=r.length; } }
+  return best; }
+const packOf=name=>packRule(name)||'core';
 const sfxBuf={}, sfxGroups={};
 for(const stem in SFX_LIST){ const base=stem.replace(/-\d+$/,''); (sfxGroups[base]=sfxGroups[base]||[]).push(stem); }
-let sfxFetched=false;
-function fetchSfx(){
-  if(sfxFetched)return; sfxFetched=true;
-  for(const stem in SFX_LIST){
-    fetch('sfx/'+stem+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status))
-      .then(ab=>{ sfxBuf[stem]={raw:ab}; if(ctx)decodeSfx(stem); }).catch(()=>{ sfxBuf[stem]={failed:true}; });
+const packs={};   // name -> {stems, wanted (clock of the last poll that wanted it), pinned, state, gen, loads, frees, why}
+for(const p of PACK_NAMES)packs[p]={stems:[],wanted:-1e9,pinned:p==='core',state:'idle',loads:0,frees:0,why:''};
+{ const stray=[];
+  for(const stem in SFX_LIST){ const p=packRule(stem); if(!p)stray.push(stem); packs[p||'core'].stems.push(stem); }
+  if(stray.length&&G.debug)console.warn('audio: recordings that match no rule in SFX_PACKS (loaded with core; add them to their area\'s pack):',stray); }
+const SFX_EAGER=/[?&]sfx=all(&|$)/.test(location.search);   // tests and tools: every pack at startup, never freed
+let sfxGrace=90;   // s a pack stays loaded after it stops being wanted (test hook: G.audio.sfx.grace)
+/** fetch (and, with a context, decode) one stem; -> a promise that settles when it is ready or has failed; never rejects */
+function loadStem(stem){
+  let e=sfxBuf[stem];
+  if(e&&e.failed){ delete sfxBuf[stem]; e=null; }   // a later load retries a failed file
+  if(!e){
+    e=sfxBuf[stem]={loading:true};
+    e.fp=fetch('sfx/'+stem+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status))
+      .then(ab=>{ if(sfxBuf[stem]!==e)return; e.loading=false; e.raw=ab; e.bytes=ab.byteLength; if(ctx)return decodeSfx(stem); })
+      .catch(()=>{ e.loading=false; e.failed=true; });
+    return e.fp;
   }
+  if(e.loading)return e.fp;
+  if(e.pending)return e.dp;
+  if(e.raw&&ctx)return decodeSfx(stem);
+  return Promise.resolve();
 }
 function decodeSfx(stem){
-  const e=sfxBuf[stem]; if(!e||e.buf||e.pending||!e.raw)return; e.pending=true;
-  ctx.decodeAudioData(e.raw.slice(0)).then(b=>{
+  const e=sfxBuf[stem]; if(!e||e.buf||!e.raw)return Promise.resolve(); if(e.pending)return e.dp; e.pending=true;
+  let raw; try{ raw=e.raw.slice(0); }catch(_){ e.pending=false; e.failed=true; return Promise.resolve(); }
+  return e.dp=ctx.decodeAudioData(raw).then(b=>{
     e.buf=b; e.pending=false; e.raw=null;
     // skip any encoder padding at either end so loops are seamless
     const d=b.getChannelData(0); let a=0,z=d.length-1; while(a<d.length&&Math.abs(d[a])<1e-4)a++; while(z>a&&Math.abs(d[z])<1e-4)z--;
@@ -915,6 +966,83 @@ function decodeSfx(stem){
   }).catch(()=>{ e.pending=false; e.failed=true; });
 }
 function decodeAllSfx(){ for(const stem in sfxBuf)decodeSfx(stem); }
+/** fetch + decode a pack (or 'all'); counts as wanted now, so it stays at least the grace period. -> promise (never rejects) */
+function loadPack(name){
+  if(name==='all')return Promise.all(PACK_NAMES.map(loadPack)).then(()=>{});
+  const P=packs[name]; if(!P)return Promise.resolve();
+  P.wanted=Math.max(P.wanted,packClock);
+  if(P.state!=='loading'){ P.state='loading'; P.loads++; }
+  const gen=P.gen=(P.gen||0)+1;
+  return P.promise=Promise.all(P.stems.map(loadStem)).then(()=>{ if(P.gen===gen&&P.state==='loading')P.state=P.stems.some(s=>sfxBuf[s]&&sfxBuf[s].failed)?'partial':'loaded'; });
+}
+/** drop a pack's decoded buffers and bytes (a source already playing keeps its own reference and finishes) */
+function freePack(name){
+  const P=packs[name]; if(!P||P.pinned)return false;
+  for(const s of P.stems)delete sfxBuf[s];
+  P.state='idle'; P.gen=(P.gen||0)+1; P.frees++; P.promise=null; return true;
+}
+/* --- which packs the game wants now: its real state for being inside an area, plus an approach distance to the entrance
+   the game already has, so the files are ready before the first sound. Read twice a second (pollPacks). --- */
+const PACK_NEAR={cave:40,undercroft:30,temple:35,boat:35,stag:60,lighthouse:150,foe:60};
+const MON_PACK={stag:'stag',undertow:'cave',brineling:'brineling',nameless:'undercroft',vigilant:'temple',drowned:'north'};
+function sfxWants(){
+  const want={}, add=(p,why)=>{ if(!want[p])want[p]=why; };
+  const P=G.player&&G.player.pos; if(!P||!G.state||G.state.mode==='title')return want;
+  const hd=(q)=>q&&isFinite(q.x)&&isFinite(q.z)?Math.hypot(q.x-P.x,q.z-P.z):1e9;
+  const T=(f)=>{ try{ return f(); }catch(_){ return false; } };
+  // the cave (cave.js: G.cave.inside; G.cave.mouth = landmarks.caveMouth)
+  if(T(()=>G.cave.inside))add('cave','inside');
+  else if(T(()=>hd(G.cave.mouth)<PACK_NEAR.cave))add('cave','near the mouth');
+  // the Undercroft (undercroft.js: G.undercroft.inside; G.undercroft.door = the trapdoor in the hamlet)
+  if(T(()=>G.undercroft.inside))add('undercroft','inside');
+  else if(T(()=>hd(G.undercroft.door)<PACK_NEAR.undercroft))add('undercroft','near the trapdoor');
+  // the temple (temple.js: G.temple.inside; G.temple.door = the door in the wood)
+  if(T(()=>G.temple.inside))add('temple','inside');
+  else if(T(()=>hd(G.temple.door)<PACK_NEAR.temple))add('temple','near the door');
+  // the north island (northisle.js: G.northIsle.inside covers the island, its cave and its fire tower; .crossing = the boat
+  // under way), and on approach the patched boat at its home mooring (boat.js: G.boat.built, G.boat.mesh)
+  if(T(()=>G.northIsle.inside))add('north','inside');
+  else if(T(()=>G.northIsle.crossing))add('north','crossing');
+  else if(T(()=>G.boat.built&&G.boat.mesh&&hd(G.boat.mesh.position)<PACK_NEAR.boat))add('north','near the boat');
+  // the Stag (monsters.js): its arena while it can still wake (flow.js updateForest: lantern not found, Stag not beaten; it
+  // wakes within 30 m of the lantern)
+  if(T(()=>!G.items.lantern.found&&!G.flag('stagDead')&&G.monsters.stagArena&&hd(G.monsters.stagArena())<PACK_NEAR.stag))add('stag','near the arena');
+  // the finale (finale_boss.js / flow.js): the fight (or its respawn), and the lighthouse from the lamp going into the cradle
+  // until the fight starts (quest steps cure, staff after the cure, descend)
+  if(T(()=>G.finaleBoss.active||G.finaleBoss.debug.B.respawnT>0||G.quest.step==='finale'))add('finale','the fight');
+  else if(T(()=>{ const s=G.quest.step, armed=s==='cure'||s==='descend'||(s==='staff'&&G.atmo&&G.atmo.cured>0);
+    const L=G.world.landmarks&&G.world.landmarks.lighthouse; return armed&&hd(L)<PACK_NEAR.lighthouse; }))add('finale','at the lighthouse');
+  // any monster whose voice is in a pack, near (covers a Test tools spawn, the north island's crabs, a boss anywhere)
+  T(()=>{ for(const m of G.monsters.list){ const p=MON_PACK[m.kind]; if(p&&!want[p]&&(m.alive||m.dying)&&hd(m.pos)<PACK_NEAR.foe)add(p,m.kind+' near'); } return true; });
+  // the brinelings' voices go wherever they live
+  if(want.cave)add('brineling','with the cave'); if(want.north)add('brineling','with the north island');
+  return want;
+}
+let packClock=0, packWall=0, packAcc=0;
+/** poll the wants: load what is newly wanted, free what hasn't been wanted for the grace period. Never throws. */
+function pollPacks(){
+  let want={}; try{ want=sfxWants(); }catch(e){ console.warn('audio packs',e); }
+  for(const n of PACK_NAMES){ const P=packs[n];
+    if(want[n]||P.pinned){ P.wanted=packClock; P.why=want[n]||(P.pinned?'pinned':''); if(P.state==='idle')loadPack(n); }
+    else { P.why=''; if(P.state!=='idle'&&packClock-P.wanted>sfxGrace)freePack(n); } }
+}
+/** from the audio system's update (every frame, before anything that needs the context): the pack clock follows the game's
+    dt or the wall clock, whichever ran further (a stepped test moves it by its steps; a paused game still frees) */
+function tickPacks(dt){
+  const w=performance.now()/1000, dw=packWall?Math.max(0,w-packWall):0; packWall=w;
+  const d=Math.max(dt>0&&isFinite(dt)?Math.min(dt,1):0,Math.min(dw,600)); packClock+=d; packAcc+=d;
+  if(packAcc>=.5){ packAcc=0; pollPacks(); }
+}
+function packInfo(){ const o={};
+  for(const n of PACK_NAMES){ const P=packs[n]; let fetched=0,decoded=0,failed=0,bytes=0;
+    for(const s of P.stems){ const e=sfxBuf[s]; if(!e)continue; if(e.failed)failed++; else if(e.buf||e.raw||e.pending){ fetched++; bytes+=e.bytes||0; } if(e.buf)decoded++; }
+    o[n]={wanted:!!P.why,why:P.why,pinned:P.pinned,state:P.state,stems:P.stems.length,fetched,decoded,failed,bytes,loads:P.loads,frees:P.frees,
+      idleFor:P.pinned||P.why?0:+Math.max(0,packClock-P.wanted).toFixed(2)}; }
+  return o; }
+function initSfx(){
+  if(SFX_EAGER)for(const n of PACK_NAMES)packs[n].pinned=true;
+  for(const n of PACK_NAMES)if(packs[n].pinned)loadPack(n);
+}
 function pickSfx(name){ const g=(sfxGroups[name]||[]).filter(st=>sfxBuf[st]&&sfxBuf[st].buf); return g.length?g[(Math.random()*g.length)|0]:null; }
 const hasSfx=name=>!!pickSfx(name);
 /** play a recorded sound. o: {pos, ref, gain, offset (s into the file), peakAt, rate, vary, dest, when (ctx time), duck (music level 0..1 while it plays)} -> {src,gain,stem} or null
@@ -937,7 +1065,7 @@ function playSfx(name,o={}){
 function windSfx(name,lead,o){ const stem=pickSfx(name); if(!ctx||!stem)return null; const pk=(SFX_LIST[stem]||{}).peak||0;
   return playSfx(name,Object.assign({vary:.03},o,{stem,peakAt:lead,when:ctx.currentTime+Math.max(0,lead-pk)})); }
 function fadeSfx(h,at,tau){ if(!h||!ctx)return; const t=Math.max(ctx.currentTime,at); try{ h.gain.gain.cancelScheduledValues(t); h.gain.gain.setTargetAtTime(0,t,tau); h.src.stop(t+tau*6); }catch(_){} }
-fetchSfx();
+initSfx();
 
 /* whisper loops that follow each nearby hollow (the three closest), fading with distance and state */
 const loops=new Map(); // monster -> {src,gain,pan}
@@ -1890,7 +2018,12 @@ function buildUI(){
 }
 
 /* ---------- system ---------- */
-G.audio={settings,get ready(){return !!ctx;},get context(){return ctx;},get output(){return comp;},get layers(){return layers;},get _amb(){return amb;}, sfx:{list:SFX_LIST,get loaded(){return Object.keys(sfxBuf).filter(k=>sfxBuf[k].buf);},play:(n,o)=>playSfx(n,o||{}),get loops(){return loops.size;}, get log(){return sfxLog.slice();},surface:p=>surfaceAt(p||G.player.pos)},S,I,unlock,
+G.audio={settings,get ready(){return !!ctx;},get context(){return ctx;},get output(){return comp;},get layers(){return layers;},get _amb(){return amb;}, sfx:{list:SFX_LIST,get loaded(){return Object.keys(sfxBuf).filter(k=>sfxBuf[k].buf);},play:(n,o)=>playSfx(n,o||{}),get loops(){return loops.size;}, get log(){return sfxLog.slice();},surface:p=>surfaceAt(p||G.player.pos),
+    /** lazy loading by area: the pack a group name or stem loads with; load(pack|'all') -> promise once fetched (and decoded, with a
+        context); packs = per pack {wanted, why, state, stems, fetched, decoded, failed, bytes, loads, frees, idleFor}; rules = SFX_PACKS */
+    packOf, load:n=>loadPack(n), get packs(){ return packInfo(); }, rules:SFX_PACKS, eager:SFX_EAGER,
+    /** test hooks: the grace period (s), run the poll now, move the packs' clock on by s seconds */
+    get grace(){ return sfxGrace; }, set grace(v){ sfxGrace=Math.max(0,+v||0); }, poll:()=>{ pollPacks(); return packInfo(); }, advance:s=>{ packClock+=Math.max(0,+s||0); return packClock; }},S,I,unlock,
   music:{ get loaded(){return rec.loaded;}, get failed(){return rec.failed;}, get error(){return rec.error;}, get playing(){return rec.playing;},
     get state(){return rec.state;}, get override(){return rec.override;}, get startTime(){return rec.start;}, get offset(){return rec.offset;},
     get groups(){ const o={}; for(const k of REC.files){ const n=rec.nodes[k]; o[k]={loaded:!!rec.bufs[k],duration:rec.bufs[k]?rec.bufs[k].duration:0,playing:!!(n&&n.src),gain:n?+n.gain.gain.value.toFixed(3):0,target:+(rec.w[k]||0).toFixed(3)}; } return o; },
@@ -1915,6 +2048,7 @@ G.audio.oils=oilAPI;
 G.system('audio',{order:92,modes:'always',
   init(){ wire(); wireCave(); wireUndercroft(); wireTemple(); wireOils(); buildUI(); },
   update(dt){
+    tickPacks(dt);   // which recordings are wanted: runs before the context exists too (the files are fetched before the first gesture)
     if(!ctx||ctx.state!=='running')return;
     const mode=G.state.mode;
     setListener();

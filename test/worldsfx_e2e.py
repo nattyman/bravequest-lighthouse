@@ -22,10 +22,10 @@
 # (order 92.5) copies each frame's new entries of G.audio.sfx.log (which keeps only the last 40) into a full history; every synth
 # voice (G.audio.S.*) is wrapped to count its calls. Monsters other than the ones a check uses are cleared, the companions held off.
 # Each check has a time budget; a check whose groundwork failed is reported SKIP (and counts as failed).
-# Usage: python3 test/worldsfx_e2e.py "http://localhost:PORT/dev.html?debug&headless"
+# Usage: python3 test/worldsfx_e2e.py "http://localhost:PORT/dev.html?debug&headless&sfx=all"   (sfx=all: every recording at startup, as before lazy loading)
 import asyncio, json, sys, time
 from playwright.async_api import async_playwright
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8991/dev.html?debug&headless"
+URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8991/dev.html?debug&headless&sfx=all"
 RESERVED = {
     'rowan':   ['staff_swing','staff_heavy','staff_spin','staff_bolt','staff_shove','staff_hit','bolt_hit','rowan_hurt','rowan_roll',
                 'rowan_jump','rowan_glide','rowan_land'],

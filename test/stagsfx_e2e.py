@@ -1,10 +1,10 @@
 # The Hollow Stag's recorded sounds, the reward sting and the victory sting (sfx/stag_*, reward_sting-*, victory-*).
 # Stepped headless page with audio autoplay. A test-only system between the monster AI and the audio (order 92)
 # holds the Stag in each state so every transition is heard. G.audio.sfx.log lists what played.
-# Usage: python3 test/stagsfx_e2e.py "http://localhost:PORT/dev.html?debug&headless"
+# Usage: python3 test/stagsfx_e2e.py "http://localhost:PORT/dev.html?debug&headless&sfx=all"   (sfx=all: every recording at startup, as before lazy loading)
 import asyncio, json, sys
 from playwright.async_api import async_playwright
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8991/dev.html?debug&headless"
+URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8991/dev.html?debug&headless&sfx=all"
 NAMES = ['stag_intro-1','stag_intro-2','stag_summon','stag_windup-1','stag_windup-2','stag_windup-3','stag_hurt-1','stag_hurt-2',
          'stag_sweep-1','stag_sweep-2','stag_impact-1','stag_impact-2','stag_impact-3','stag_impact-4','stag_charge-1','stag_charge-2',
          'stag_death-1','stag_death-2','reward_sting-1','reward_sting-2','reward_sting-3','reward_sting-4','victory-1','victory-2','victory-3']

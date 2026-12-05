@@ -72,6 +72,12 @@ not internal names.
   python3 test/northfire_e2e.py "http://localhost:8996/dev.html?debug&headless"
   ```
   The query string each suite expects is in `.github/workflows/tests.yml` (most use `?debug&headless`).
+- **Recorded sound effects load lazily, by area** (`js/audio.js`, `SFX_PACKS`): only the core set at startup, the rest when
+  the player is in or near its area, freed about 90 s after leaving. Until a set has loaded its sounds play their synth
+  fallback. Suites whose job is to assert that recordings play add `sfx=all` (every recording at startup, never freed);
+  every other suite runs lazy. `test/lazysfx_e2e.py` covers the loading itself. A new recording: its stem in `SFX_LIST`,
+  and its name in the right pack of `SFX_PACKS` unless a rule already covers it (with `?debug` a stem no rule covers is
+  reported at startup). `G.audio.sfx.packOf(name)`, `.load(pack|'all')` and `.packs` are there for tests and tools.
 - **Drive the game with real input** where it matters (`G.input.setVirtual` for the stick). Teleporting past
   something hides bugs: the tower stair shipped unwalkable because every test jumped to the trapdoor.
 - **Hunting flaky tests:** CI machines are slow 2-core boxes. Reproduce under `taskset -c 0,1` and repeat

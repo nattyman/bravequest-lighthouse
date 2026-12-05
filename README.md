@@ -97,3 +97,6 @@ Every file in `js/` is one plain-script module talking to the others through `wi
 | `companions.js` | Ember the fox and Corvin the raven: following, commands, companion spots, scouting |
 
 Assets: `audio/` holds the processed theme stems, `sfx/` the processed sound effects, `vendor/` Three.js and the fonts.
+The sound effects load by area: a core set at startup, each dungeon's or island's set when the player is in or near it
+(`SFX_PACKS` in `audio.js`; add a new recording's stem to `SFX_LIST` there, and its name to the pack of the area where it
+plays if no rule covers it already). `?sfx=all` loads every recording at startup.

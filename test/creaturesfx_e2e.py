@@ -12,10 +12,10 @@
 # Stepped headless page (G.headless.hold: only G.step moves the game) with audio autoplay. A second test-only system after
 # the audio (order 92.5) copies each frame's new entries of G.audio.sfx.log (which keeps only the last 40) into a full history.
 # Each check has a time budget; a check whose groundwork failed is reported SKIP (and counts as failed).
-# Usage: python3 test/creaturesfx_e2e.py "http://localhost:PORT/dev.html?debug&headless"
+# Usage: python3 test/creaturesfx_e2e.py "http://localhost:PORT/dev.html?debug&headless&sfx=all"   (sfx=all: every recording at startup, as before lazy loading)
 import asyncio, json, sys, time
 from playwright.async_api import async_playwright
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8991/dev.html?debug&headless"
+URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8991/dev.html?debug&headless&sfx=all"
 RESERVED = {
     'brineling': ['brineling_chitter','brineling_scuttle','brineling_snap','brineling_hurt','brineling_death'],
     'nameless':  ['nameless_murmur','nameless_grab','nameless_hurt','nameless_death'],
