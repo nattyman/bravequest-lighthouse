@@ -99,7 +99,7 @@ function gutterBeam(k){ const b=findBeam(); if(!b||k<=0)return;
 /* ---------------------------------------------------------------- audio (Suno names reserved; synth fallback) */
 function sfx(name,pos,fb){
   const A=G.audio; if(!A||!A.ready)return;
-  try{ if(A.sfx&&A.sfx.play&&A.sfx.play(name,{pos}))return; }catch(e){}
+  try{ if(A.sfx&&A.sfx.play&&A.sfx.play(name,{pos,ref:22,vary:.04}))return; }catch(e){}   // ref 22: it stands at the cliff edge, up to an arena's width away, and the synth below isn't positioned at all
   try{ const ctx=A.context, S=A.S; if(ctx&&S&&fb)fb(S,ctx.currentTime); }catch(e){}
 }
 const SND={
@@ -506,7 +506,7 @@ function enterPhase2(){
   B.phase=2; B.phase2T=0; B.cool=Math.max(B.cool,1.6);
   roots.forEach((r,i)=>{ r.active=true; r.hp=T.rootHp; r.cut=false; r.grow=0; r.live=0; r.delay=1.2+i*T.climbGap; r.ring.visible=true; });
   tenMesh.visible=true;
-  G.emit('gloaming:phase',{n:2}); SND.tendril(tower()); ui('shake',.45);
+  G.emit('gloaming:phase',{n:2}); { const L=tower(); SND.tendril(V(L.x,isFinite(L.baseY)?L.baseY:plateauY(),L.z)); } ui('shake',.45);   // a real position: tower() has no y, so the recording threw and the synth played instead
   say('phase2','It turns from you to the tower. Tendrils of fog are climbing toward the lamp — cut their roots at the tower’s foot!',{priority:'high'});
   ui('toast','It reaches for the lamp','Cut the roots at the tower’s foot');
 }

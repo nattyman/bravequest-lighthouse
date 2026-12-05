@@ -207,19 +207,43 @@ function updateCrabs(P,dt){
 }
 function clearCrabs(){ if(!CRAB)return; for(const k in CRAB){ for(const m of CRAB[k].live)if(m.alive)try{ G.monsters.despawn(m,false); }catch(e){} CRAB[k].live.length=0; CRAB[k].wait.length=0; CRAB[k].filled=false; } }
 
-/* ================================================================ 5. SOUND (the synth kit in audio.js; nothing new to load) */
-function snd(fn,pos,g){ try{ const A=G.audio; if(!A||!A.ready||!A.S)return; const P=G.player, d=pos&&P?Math.hypot(pos.x-P.pos.x,pos.z-P.pos.z):0, k=clamp(1-d/40,0,1)*(g||1); if(k<=.02)return; fn(A.S,A.context.currentTime,k); }catch(e){} }
-function riseSnd(){ const F=FIELD(); snd((S_,t,k)=>{ S_.rumble(t,{g:.3*k,dur:2.4,f0:48,f1:30,lp:220}); S_.hiss(t+.3,{dur:1.6,f0:900,f1:220,g:.05*k}); S_.moan&&S_.moan(t+1,{f:72,dur:1.8,g:.06*k}); },V(F.x,0,F.z)); }
-function sinkSnd(){ const F=FIELD(); snd((S_,t,k)=>{ S_.rumble(t,{g:.22*k,dur:2,f0:40,f1:26,lp:180}); },V(F.x,0,F.z)); }
+/* ================================================================ 5. SOUND
+   Every sound of the drowned is "recording first, synth fallback": the recording under its reserved name (sfx/drowned_*.mp3,
+   through G.audio.sfx) when one is loaded, otherwise the stand-in from audio.js's synth kit. All of it is here (audio.js
+   leaves the drowned alone), so each moment makes one sound:
+     drowned_rise / drowned_sink   the field coming up / going back under (once per group, from the graveyard's middle)
+     drowned_groan                 now and then while one walks (every 5–12 s)
+     drowned_windup                over the grab / lurch wind-up, its peak landing as the arms come down
+     drowned_lunge                 as it throws itself forward (the attack)
+     drowned_hurt, drowned_death   struck; falling to sand and weed
+   Distance: nothing past 40 m. The synth is unpositioned and fades linearly to nothing at 40 m; a recording is positioned
+   (the panner's own roll-off from `ref`) and only eased out over its last 8 m to the same edge. The rise and the sink are the
+   whole field's: their distance is to the graveyard's edge (graveDist), not its middle, so the sink as he walks off (35 m from
+   the edge, ~45 from the middle) is still faintly heard. */
+const FAR=40;
+/** name: reserved recording; pos: where (feet); o: G.audio.sfx.play options (+ up: m above pos; gain); fb(S,t,k): the synth
+    stand-in, k = its distance gain (× g) */
+function snd(name,pos,o,fb,g){ try{ const A=G.audio; if(!A||!A.ready)return; o=o||{}; const P=G.player, d=o.d!=null?o.d:pos&&P?Math.hypot(pos.x-P.pos.x,pos.z-P.pos.z):0;
+  if(d>=FAR)return;
+  if(A.sfx&&A.sfx.play){ const e=clamp((FAR-d)/8,0,1), up=o.up==null?1.6:o.up;
+    if(A.sfx.play(name,Object.assign({vary:.06},o,{d:undefined,pos:V(pos.x,pos.y+up,pos.z),gain:(o.gain==null?1:o.gain)*e})))return; }
+  const k=clamp(1-d/FAR,0,1)*(g||1); if(k<=.02||!A.S||!fb)return; fb(A.S,A.context.currentTime,k); }catch(e){} }
+function fieldPos(){ const F=FIELD(); let y=0; try{ y=NI().height(F.x,F.z); }catch(e){} return V(F.x,y,F.z); }
+const fieldD=()=>{ const P=G.player; return P&&P.pos?graveDist(P.pos.x,P.pos.z):0; };
+function riseSnd(){ snd('drowned_rise',fieldPos(),{ref:12,up:.5,vary:.04,d:fieldD()},(S_,t,k)=>{ S_.rumble(t,{g:.3*k,dur:2.4,f0:48,f1:30,lp:220}); S_.hiss(t+.3,{dur:1.6,f0:900,f1:220,g:.05*k}); S_.moan&&S_.moan(t+1,{f:72,dur:1.8,g:.06*k}); }); }
+function sinkSnd(){ snd('drowned_sink',fieldPos(),{ref:12,up:.5,vary:.04,d:fieldD()},(S_,t,k)=>{ S_.rumble(t,{g:.22*k,dur:2,f0:40,f1:26,lp:180}); }); }
 function drownedSounds(){
+  const PR=(G.monsters&&G.monsters.params&&G.monsters.params.drowned)||{};
   for(const m of D.list){ let M=D.snd.get(m); if(!M){ D.snd.set(m,{s:m.state,hit:m.lastHit,dead:false,gr:2+Math.random()*6}); continue; }
     const p=m.pos;
-    if(m.dying){ if(!M.dead){ M.dead=true; snd((S_,t,k)=>{ S_.thud(t,{g:.35*k,f0:90,f1:40,dur:.4}); S_.hiss(t+.1,{dur:.9,f0:700,f1:160,g:.08*k}); },p); } continue; }
-    if(m.lastHit!=null&&m.lastHit!==M.hit){ M.hit=m.lastHit; snd((S_,t,k)=>{ S_.thud(t,{g:.28*k,f0:130,f1:55,dur:.2}); S_.hiss(t,{dur:.25,f0:2400,f1:700,g:.07*k}); },p); }
+    if(m.dying){ if(!M.dead){ M.dead=true; snd('drowned_death',p,{ref:6,up:1.2},(S_,t,k)=>{ S_.thud(t,{g:.35*k,f0:90,f1:40,dur:.4}); S_.hiss(t+.1,{dur:.9,f0:700,f1:160,g:.08*k}); }); } continue; }
+    if(m.lastHit!=null&&m.lastHit!==M.hit){ M.hit=m.lastHit; snd('drowned_hurt',p,{ref:5,vary:.1},(S_,t,k)=>{ S_.thud(t,{g:.28*k,f0:130,f1:55,dur:.2}); S_.hiss(t,{dur:.25,f0:2400,f1:700,g:.07*k}); }); }
     if(m.state!==M.s){ const s=m.state; M.s=s;
-      if(s==='windup')snd((S_,t,k)=>S_.moan(t,{f:m.atk==='lurch'?64:78,dur:m.atk==='lurch'?1.4:1.1,g:.13*k}),p);
-      else if(s==='attack')snd((S_,t,k)=>{ S_.whoosh(t,{f0:180,f1:800,dur:.4,g:.2*k}); },p); }
-    if(m.state==='chase'||m.state==='idle'){ M.gr-=1/30; if(M.gr<=0){ M.gr=5+Math.random()*7; snd((S_,t,k)=>S_.moan(t,{f:60+Math.random()*25,dur:1.6,g:.05*k}),p,.8); } }
+      if(s==='windup'){ const lurch=m.atk==='lurch', W=lurch?(PR.lurchWind||1.3):(PR.grabWind||1.05);
+        // peakAt: a longer take starts partway in, so its loudest moment lands as the arms come down
+        snd('drowned_windup',p,{ref:6,peakAt:W+.04},(S_,t,k)=>S_.moan(t,{f:lurch?64:78,dur:lurch?1.4:1.1,g:.13*k})); }
+      else if(s==='attack')snd('drowned_lunge',p,{ref:5,up:1.2},(S_,t,k)=>{ S_.whoosh(t,{f0:180,f1:800,dur:.4,g:.2*k}); }); }
+    if(m.state==='chase'||m.state==='idle'){ M.gr-=1/30; if(M.gr<=0){ M.gr=5+Math.random()*7; snd('drowned_groan',p,{ref:4,gain:.6,vary:.1},(S_,t,k)=>S_.moan(t,{f:60+Math.random()*25,dur:1.6,g:.05*k}),.8); } }
   }
   for(const m of D.snd.keys())if(!m.alive&&!m.dying)D.snd.delete(m);
 }

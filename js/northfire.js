@@ -54,7 +54,16 @@ const say=(t,who,o)=>{ try{ G.ui.say(t,who||null,Object.assign({priority:'high',
 const toast=(a,b)=>{ try{ G.ui.toast&&G.ui.toast(a,b); }catch(e){} };
 const isPlay=()=>G.state.mode==='play';
 const cineOn=()=>!!(G.cine&&G.cine.on);
-function sfx(kind,o){ try{ const A=G.audio; if(!A||!A.ready||!A.S)return; const t=A.context.currentTime, S_=A.S; o=o||{};
+/* the giant's voice: a recording under its reserved name (sfx/giant_*.mp3, G.audio.sfx) when one is loaded, else the synth below.
+   Recordings sit at the giant (its chest; the room centre while it's under the floor; a thrown chunk where it lands, the chain
+   at its cistern) and carry across the whole drum (ref 12 m ≈ the room's radius: panned, barely quieter at the far wall). REC[kind] = [reserved name, gain]: the same loudness order
+   as the synth's own levels; the douse's g (.5 for the great cistern, .32 for a tank) scales its gain. */
+const REC={slam:['giant_slam',1],step:['giant_step',.45],whoosh:['giant_whoosh',.75],hiss:['giant_douse',1],roar:['giant_roar',1],chain:['giant_chain',.5],crack:['giant_crack',.85]};
+function sfx(kind,o){ try{ const A=G.audio; if(!A||!A.ready)return; o=o||{};
+  const r=REC[kind]; if(r&&A.sfx&&A.sfx.play){ const p=o.pos||giantW().add(V(0,(B.y<0?0:2.6)*B.scale,0));
+    const g=r[1]*(kind==='hiss'?(o.g||.32)/.5:1);
+    if(A.sfx.play(r[0],{pos:p,ref:12,gain:g,vary:.05}))return; }
+  if(!A.S)return; const t=A.context.currentTime, S_=A.S;
   if(kind==='slam'){ S_.thud(t,{g:.45,dur:.5,f0:90,f1:30}); S_.rumble&&S_.rumble(t,{g:.3,dur:1.1}); }
   else if(kind==='step'){ S_.thud(t,{g:.18,dur:.25,f0:70,f1:30}); }
   else if(kind==='whoosh'){ S_.whoosh&&S_.whoosh(t,{g:.3,dur:.4}); }
@@ -431,7 +440,7 @@ function updateProjs(dt){ for(let i=projs.length-1;i>=0;i--){ const p=projs[i]; 
   p.m.position.lerpVectors(p.from,p.to,k); p.m.position.y=lerp(p.from.y,.3,k)+Math.sin(k*PI)*3.5; p.m.rotation.x+=p.spin.x*dt; p.m.rotation.y+=p.spin.y*dt;
   if(rnd()<dt*30)embers(p.m.position.x,p.m.position.y,p.m.position.z,1,{speed:.5,up:.5});
   if(k>=1){ projs.splice(i,1); root.remove(p.m); if(p.m.geometry)p.m.geometry.dispose();
-    strikeAt(p.to.x,p.to.z,T.hurl.r,T.hurl.dmg,6,p.ex); embers(p.to.x,.2,p.to.z,14,{r:.6,speed:3,up:3}); sfx('slam');
+    strikeAt(p.to.x,p.to.z,T.hurl.r,T.hurl.dmg,6,p.ex); embers(p.to.x,.2,p.to.z,14,{r:.6,speed:3,up:3}); sfx('slam',{pos:toWorld(p.to.x,.5,p.to.z)});
     if(B.phase>=2&&fighting())addPool(p.to.x,p.to.z); } } }
 function addPool(x,z){ if(Math.hypot(x,z)<PIT_R+.6)return; const m=new THREE.Mesh(new THREE.CircleGeometry(T.pool.r,20),new THREE.MeshBasicMaterial({map:poolTex(),transparent:true,opacity:0,depthWrite:false}));
   m.rotation.x=-PI/2; m.position.set(x,.04,z); m.renderOrder=1; root.add(m); pools.push({m,x,z,t:0,tick:.3}); }
@@ -442,7 +451,7 @@ function updatePools(dt,pl){ for(let i=pools.length-1;i>=0;i--){ const p=pools[i
   p.tick-=dt; if(pl&&p.tick<=0&&Math.hypot(pl.x-p.x,pl.z-p.z)<T.pool.r*.9&&pl.y<.6){ p.tick=T.pool.tick; try{ G.player.hurt({damage:T.pool.dmg,kind:'burn',dir:V(0,0,0),knockback:1}); }catch(e){} } } }
 
 /* the cisterns */
-function pullTank(i,by){ const t=tanks[i]; if(!t||t.level<.999||t.pull)return false; t.level=0; t.pull={t:-T.tank.lead,by:by||'rowan',hit:false}; sfx('chain');
+function pullTank(i,by){ const t=tanks[i]; if(!t||t.level<.999||t.pull)return false; t.level=0; t.pull={t:-T.tank.lead,by:by||'rowan',hit:false}; sfx('chain',{pos:t.chainPos});
   if(by!=='tobias'&&!B.said.pull){ B.said.pull=1; } return true; }
 function updateTanks(dt){ for(const t of tanks){
   if(t.pull){ const p=t.pull; p.t+=dt; const on=p.t>=0&&p.t<=T.tank.pour;
