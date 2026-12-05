@@ -43,9 +43,10 @@ jobs:
     needs: plan
     name: ${{ matrix.suite }}
     runs-on: ubuntu-latest
-    # the slowest suite (devtools_e2e) takes ~13 min here; a stuck one should fail fast, not burn 45 min (the cave, undercroft
-    # and finale suites also stop themselves when a single check runs past its own budget)
-    timeout-minutes: 20
+    # the slowest suite (devtools_e2e) reloads the game about twenty times and took ~17 min with 241 recordings to fetch on each
+    # load, ~20 min with 370 (it passed at 19 min 58 s and was cut off); a stuck one should still fail fast, not burn 45 min (the
+    # cave, undercroft and finale suites also stop themselves when a single check runs past its own budget)
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
