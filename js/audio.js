@@ -783,7 +783,46 @@ const SFX_LIST={
   'drowned_hurt-1':{peak:0.055}, 'drowned_hurt-2':{peak:0.035},   // struck
   'drowned_lunge-1':{peak:0.035}, 'drowned_lunge-2':{peak:0.035},   // throwing itself forward
   'drowned_rise-1':{peak:1.015}, 'drowned_rise-2':{peak:2.105},   // the field coming up out of the sand
-  'drowned_sink-1':{peak:1.595}, 'drowned_sink-2':{peak:1.395}   // going back under
+  'drowned_sink-1':{peak:1.595}, 'drowned_sink-2':{peak:1.395},   // going back under
+  // Rowan (ElevenLabs takes, cut and leveled 2026-12-04; wire() and updatePlayerSounds)
+  'staff_swing-1':{peak:0.045}, 'staff_swing-2':{peak:0.015},   // first and second swing
+  'staff_heavy-1':{peak:0.075}, 'staff_heavy-2':{peak:0.055},   // the third swing
+  'staff_spin-2':{peak:0.435},   // the spin
+  'staff_bolt-1':{peak:0.015}, 'staff_bolt-2':{peak:0.025},   // casting the bolt (its chime stays synth)
+  'staff_shove-1':{peak:0.015}, 'staff_shove-2':{peak:0.015},   // the shove
+  'staff_hit-1':{peak:0.015}, 'staff_hit-2':{peak:0.015},   // a blow landing
+  'bolt_hit-1':{peak:0.025}, 'bolt_hit-2':{peak:0.045},   // the bolt landing
+  'rowan_hurt-1':{peak:0.025}, 'rowan_hurt-2':{peak:0.035},   // taking a hit
+  'rowan_roll-1':{peak:0.045}, 'rowan_roll-2':{peak:0.045},   // the roll
+  'rowan_jump-1':{peak:0.065}, 'rowan_jump-2':{peak:0.025},   // jumping
+  'rowan_glide-1':{peak:0.105}, 'rowan_glide-2':{peak:0.155},   // the cloak opening
+  'rowan_land-1':{peak:0.095}, 'rowan_land-2':{peak:0.175},   // landing from a fall
+  // his footsteps, by surface (surfaceAt)
+  'step_grass-1':{peak:0.105}, 'step_grass-2':{peak:0.115}, 'step_grass-3':{peak:0.055}, 'step_grass-4':{peak:0.115},   // footsteps
+  'step_stone-1':{peak:0.025}, 'step_stone-2':{peak:0.025}, 'step_stone-3':{peak:0.025}, 'step_stone-4':{peak:0.025},
+  'step_leaves-1':{peak:0.115}, 'step_leaves-2':{peak:0.195}, 'step_leaves-3':{peak:0.325}, 'step_leaves-4':{peak:0.085},
+  'step_sand-1':{peak:0.035}, 'step_sand-2':{peak:0.045}, 'step_sand-3':{peak:0.025}, 'step_sand-4':{peak:0.045},
+  'step_wetstone-1':{peak:0.025}, 'step_wetstone-2':{peak:0.015}, 'step_wetstone-3':{peak:0.015},
+  'step_wade-1':{peak:0.115}, 'step_wade-2':{peak:0.045}, 'step_wade-3':{peak:0.095}, 'step_wade-4':{peak:0.035},
+  // the Hollow's death, and the dungeons' one-shots (cfx / ufx / tfx)
+  'hollow_death-1':{peak:0.585}, 'hollow_death-2':{peak:0.425},   // a Hollow dying
+  'cave_drip-1':{peak:0.035}, 'cave_drip-2':{peak:0.045},   // drips
+  'cave_boom-1':{peak:0.035}, 'cave_boom-2':{peak:0.075},   // a wave breaking far off in the cave
+  'cave_raft_creak-1':{peak:0.755}, 'cave_raft_creak-2':{peak:0.785},   // the raft
+  'cave_raft_knock-1':{peak:0.225}, 'cave_raft_knock-2':{peak:0.015},
+  'cave_crate_knock-1':{peak:0.015}, 'cave_crate_knock-2':{peak:0.015},   // a floating crate bumping
+  'cave_gust_warn-1':{peak:1.315}, 'cave_gust_warn-2':{peak:0.775},   // the blowhole building (started with peakAt = the lead)
+  'cave_gust_burst-1':{peak:0.085}, 'cave_gust_burst-2':{peak:0.255},   // the blowhole bursting
+  'cave_seal_open-1':{peak:1.875}, 'cave_seal_open-2':{peak:0.305},   // an ink seal boiling off
+  'cave_jar_capture-1':{peak:0.635}, 'cave_jar_capture-2':{peak:0.365},   // moths into the jar
+  'cave_jar_release-1':{peak:0.375},   // moths out of the jar
+  'cave_enter-1':{peak:0.785}, 'cave_enter-2':{peak:1.115},   // into the cave
+  'cave_exit-1':{peak:0.585}, 'cave_exit-2':{peak:0.865},   // out of it
+  'uc_drip-1':{peak:0.035}, 'uc_drip-2':{peak:0.025},   // Undercroft drips
+  'uc_enter-1':{peak:0.095}, 'uc_enter-2':{peak:0.105},   // the trapdoor
+  'uc_hit-1':{peak:0.045}, 'uc_hit-2':{peak:0.035},   // a blow on the Tithe-Keeper
+  'tp_drip-1':{peak:0.025}, 'tp_drip-2':{peak:0.025},   // temple drips
+  'tp_hit-1':{peak:0.015}, 'tp_hit-2':{peak:0.055}   // a blow on the Answer
 };
 const sfxBuf={}, sfxGroups={};
 for(const stem in SFX_LIST){ const base=stem.replace(/-\d+$/,''); (sfxGroups[base]=sfxGroups[base]||[]).push(stem); }
