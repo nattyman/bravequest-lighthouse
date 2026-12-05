@@ -737,7 +737,53 @@ const SFX_LIST={
   'vigilant_hiss-1':{peak:0.275}, 'vigilant_hiss-2':{peak:0.325},   // it turns toward your light
   'vigilant_burn-1':{peak:0.695}, 'vigilant_burn-2':{peak:0.205},   // the ink skin charring away
   'vigilant_hurt-1':{peak:0.025}, 'vigilant_hurt-2':{peak:0.035},   // grunt when struck
-  'vigilant_death-1':{peak:0.825}, 'vigilant_death-2':{peak:0.595}   // breath dissolving into fog
+  'vigilant_death-1':{peak:0.825}, 'vigilant_death-2':{peak:0.595},   // breath dissolving into fog
+  // the Undertow (cave boss; ElevenLabs takes, cut and leveled 2026-12-04; cfx / undertowFx)
+  'undertow_creak-1':{peak:0.925}, 'undertow_creak-2':{peak:1.035},   // its ropes straining, every second or two
+  'undertow_death-1':{peak:2.675}, 'undertow_death-2':{peak:2.375},   // coming apart
+  'undertow_grab-1':{peak:0.065}, 'undertow_grab-2':{peak:0.215},   // dragged under
+  'undertow_hiss-1':{peak:0.385}, 'undertow_hiss-2':{peak:0.265},   // breath drawn before a strike
+  'undertow_hurt-1':{peak:0.405}, 'undertow_hurt-2':{peak:0.395},   // struck
+  'undertow_lash-1':{peak:0.035}, 'undertow_lash-2':{peak:0.015},   // the lash landing
+  'undertow_surge-1':{peak:0.455}, 'undertow_surge-2':{peak:0.705},   // the water rising with it
+  // the Tithe-Keeper (ElevenLabs takes; ufx)
+  'crane_death-1':{peak:1.615}, 'crane_death-2':{peak:2.065},   // the pages settling
+  'crane_pages-1':{peak:0.285}, 'crane_pages-2':{peak:0.275},   // the page storm
+  'crane_quill-1':{peak:0.355}, 'crane_quill-2':{peak:0.015},   // the quill strike
+  'crane_recite-1':{peak:0.235}, 'crane_recite-2':{peak:1.515},   // reciting names
+  'crane_split-1':{peak:1.455}, 'crane_split-2':{peak:1.345},   // coming apart into the Borrowed
+  // the Answer (ElevenLabs takes; tfx)
+  'answer_glare-1':{peak:0.025}, 'answer_glare-2':{peak:0.095},   // the glare
+  'answer_hands-1':{peak:0.145}, 'answer_hands-2':{peak:0.195},   // a hand of ink pushing up, or slamming
+  'answer_rise-1':{peak:2.065}, 'answer_rise-2':{peak:1.665},   // it rises through the seam
+  'seam_close-1':{peak:2.255}, 'seam_close-2':{peak:2.355},   // the seam grinding shut
+  // the Gloaming (ElevenLabs takes; played from finale_boss.js)
+  'gloaming_call-1':{peak:1.045}, 'gloaming_call-2':{peak:0.785},   // its call
+  'gloaming_cut-1':{peak:0.525}, 'gloaming_cut-2':{peak:0.445},   // a tendril severed
+  'gloaming_death-1':{peak:0.755}, 'gloaming_death-2':{peak:0.845},   // dissolving
+  'gloaming_gutter-1':{peak:1.265}, 'gloaming_gutter-2':{peak:1.155},   // the lamp gutters
+  'gloaming_hurt-1':{peak:0.075}, 'gloaming_hurt-2':{peak:0.015},   // struck while solid
+  'gloaming_rise-1':{peak:0.925}, 'gloaming_rise-2':{peak:1.005},   // dragging itself up the cliff
+  'gloaming_slam-1':{peak:0.015}, 'gloaming_slam-2':{peak:0.015},   // an arm coming down
+  'gloaming_solid-1':{peak:0.305}, 'gloaming_solid-2':{peak:0.195},   // the beam makes it solid
+  'gloaming_tendril-1':{peak:0.675}, 'gloaming_tendril-2':{peak:0.635},   // the tendrils reach for the tower
+  'gloaming_whff-1':{peak:0.025}, 'gloaming_whff-2':{peak:0.035},   // a blow passing through fog
+  'gloaming_wind-1':{peak:0.715}, 'gloaming_wind-2':{peak:0.715},   // the wind-up before a slam or sweep
+  // the Wreck Giant (ElevenLabs takes; played from northfire.js)
+  'giant_chain-1':{peak:0.135}, 'giant_chain-2':{peak:0.205},   // a cistern chain pulled
+  'giant_crack-1':{peak:0.025}, 'giant_crack-2':{peak:0.025},   // the crust cracking as it goes down
+  'giant_douse-1':{peak:0.025}, 'giant_douse-2':{peak:0.135},   // water on the fire
+  'giant_roar-1':{peak:0.215}, 'giant_roar-2':{peak:0.075},   // its roar
+  'giant_slam-1':{peak:0.045}, 'giant_slam-2':{peak:0.035},   // fist or thrown wreckage landing
+  'giant_step-1':{peak:0.035}, 'giant_step-2':{peak:0.085},   // a footfall
+  'giant_whoosh-1':{peak:0.025}, 'giant_whoosh-2':{peak:0.035},   // the sweep
+  // the rest of the Drowned (ElevenLabs takes; played from northisle_foes.js, with drowned_windup above)
+  'drowned_death-1':{peak:0.105}, 'drowned_death-2':{peak:0.095},   // folding into sand and weed
+  'drowned_groan-1':{peak:0.315}, 'drowned_groan-2':{peak:0.175},   // now and then as one walks
+  'drowned_hurt-1':{peak:0.055}, 'drowned_hurt-2':{peak:0.035},   // struck
+  'drowned_lunge-1':{peak:0.035}, 'drowned_lunge-2':{peak:0.035},   // throwing itself forward
+  'drowned_rise-1':{peak:1.015}, 'drowned_rise-2':{peak:2.105},   // the field coming up out of the sand
+  'drowned_sink-1':{peak:1.595}, 'drowned_sink-2':{peak:1.395}   // going back under
 };
 const sfxBuf={}, sfxGroups={};
 for(const stem in SFX_LIST){ const base=stem.replace(/-\d+$/,''); (sfxGroups[base]=sfxGroups[base]||[]).push(stem); }
@@ -905,20 +951,8 @@ function houndSound(m,s,prev,t,out){
   else if(s==='flee'){ if(!playSfx('hound_flee',{pos:hp,ref:5,gain:.85,vary:.06}))S.shriek(t,{dest:out,f:1500,g:.08}); }
   else if(s==='dying'){ playSfx('hound_death',{pos:hp,ref:6,gain:.9,vary:.04}); }
 }
-/* The Drowned (north island graveyard, monsters.js): a waterlogged groan over the grab / lurch wind-up (lead = grabWind
-   1.05 s or lurchWind 1.3 s). Recorded file: sfx/drowned_windup.mp3 (made in ElevenLabs). peakAt would start a longer take
-   partway in so its peak lands as the arms come down; this one peaks 0.175 s in, so it plays from the start of the wind-up.
-   If the file is missing the synth groan below stands in. */
-const drownedSeen=new WeakMap();
-function drownedSnd(m){
-  if(!ctx)return; const P=G.player, prev=drownedSeen.get(m), s=m.state; if(prev===s)return; drownedSeen.set(m,s);
-  if(prev===undefined||s!=='windup'||m.dying)return;
-  if(Math.hypot(m.pos.x-P.pos.x,m.pos.z-P.pos.z)>40)return;
-  const t=ctx.currentTime, hp=new THREE.Vector3(m.pos.x,m.pos.y+1.6,m.pos.z), PR=(G.monsters.params||{}).drowned||{};
-  const W=m.atk==='lurch'?(PR.lurchWind||1.3):(PR.grabWind||1.05);
-  if(playSfx('drowned_windup',{pos:hp,ref:6,gain:1,vary:.06,peakAt:W+.04}))return;
-  const out=at(hp,5); S.moan(t,{dest:out,f:95+Math.random()*25,dur:W+.3,g:.16}); S.hiss(t+W*.5,{dest:out,dur:W*.6,f0:300,f1:1400,g:.1});
-}
+/* The Drowned (north island graveyard): every sound of theirs (sfx/drowned_*.mp3, synth fallback) is played by northisle_foes.js,
+   which owns them; updateMonsterSounds skips them so nothing plays twice. */
 const LUNGE_HIT=.2; // s after entering 'attack' that a lunge strikes (monsters.js: v=lungeDist/.26)
 function updateMonsterSounds(){
   if(!G.monsters||!G.monsters.list){ if(extraMon.length)for(const m of extraMon)caveMonster(m); return; } const t=ctx.currentTime, P=G.player;
@@ -927,7 +961,7 @@ function updateMonsterSounds(){
     if(m.kind==='brineling'||m.kind==='undertow'){ caveMonster(m); continue; }
     if(m.kind==='nameless'){ namelessSnd(m); continue; }
     if(m.kind==='vigilant'){ vigilantSnd(m); continue; }
-    if(m.kind==='drowned'){ drownedSnd(m); continue; }
+    if(m.kind==='drowned')continue;   // northisle_foes.js voices them
     // player hits arrive via the 'strike' event (which records lastHit); any other hit is the moth swarm (creatures.js calls hb.hit directly)
     if(m.kind==='hollow'&&m.lastHit!=null&&lastHurtSeen.get(m)!==m.lastHit){ lastHurtSeen.set(m,m.lastHit); if(!m.dying)hollowHurt(m,true); }
     const prev=mStates.get(m); const s=m.state; if(prev===s)continue; mStates.set(m,s); if(prev===undefined&&!(m.boss&&s==='intro'))continue;   // a boss is born in 'intro': its entrance must still sound
