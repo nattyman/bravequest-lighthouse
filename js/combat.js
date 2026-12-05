@@ -195,19 +195,23 @@ function updateBursts(dt){
 /* ---------------------------------------------------------------------
    sounds: uses audio.js's synth kit when it is running (no new assets)
    --------------------------------------------------------------------- */
+/* REC[kind]: the recording that replaces the untuned whoosh / thud / rumble layer of that technique when it's loaded (Rowan's own:
+   flat on the sfx bus); every chime stays synth. dive, slamUp, plungeUp and great are synth only */
+const REC={djump:'rowan_doublejump',lunge:'staff_lunge',sweep:'staff_sweep',spin:'staff_whirl',slam:'staff_slam',plunge:'staff_plunge'};
 function sfx(kind){
   const A=G.audio; if(!A||!A.ready||!A.S||!A.context)return;
   const S=A.S, t=A.context.currentTime;
+  let rec=false; try{ rec=!!(REC[kind]&&A.sfx&&A.sfx.play&&A.sfx.play(REC[kind],{vary:.06})); }catch(_){}
   try{
-    if(kind==='djump'){ S.whoosh(t,{f0:700,f1:2400,dur:.22,g:.14}); S.chime(t,[86,93],{g:.04,step:.04,decay:.4}); }
+    if(kind==='djump'){ if(!rec)S.whoosh(t,{f0:700,f1:2400,dur:.22,g:.14}); S.chime(t,[86,93],{g:.04,step:.04,decay:.4}); }
     else if(kind==='dive'){ S.whoosh(t,{f0:350,f1:1500,dur:.3,g:.2}); }
-    else if(kind==='lunge'){ S.whoosh(t,{f0:500,f1:3200,dur:.2,g:.3}); }
-    else if(kind==='sweep'){ S.whoosh(t,{f0:260,f1:1900,dur:.42,g:.34}); }
+    else if(kind==='lunge'){ if(!rec)S.whoosh(t,{f0:500,f1:3200,dur:.2,g:.3}); }
+    else if(kind==='sweep'){ if(!rec)S.whoosh(t,{f0:260,f1:1900,dur:.42,g:.34}); }
     else if(kind==='slamUp'){ S.whoosh(t,{f0:900,f1:400,dur:.18,g:.12}); }
-    else if(kind==='slam'){ S.thud(t,{g:.55,f0:130,f1:45,dur:.3}); S.whoosh(t,{f0:200,f1:900,dur:.3,g:.18}); }
-    else if(kind==='spin'){ S.whoosh(t,{f0:340,f1:2600,dur:.5,g:.32}); S.chime(t+.05,[81,86],{g:.05,step:.06,decay:.6}); }
+    else if(kind==='slam'){ if(!rec){ S.thud(t,{g:.55,f0:130,f1:45,dur:.3}); S.whoosh(t,{f0:200,f1:900,dur:.3,g:.18}); } }
+    else if(kind==='spin'){ if(!rec)S.whoosh(t,{f0:340,f1:2600,dur:.5,g:.32}); S.chime(t+.05,[81,86],{g:.05,step:.06,decay:.6}); }
     else if(kind==='plungeUp'){ S.whoosh(t,{f0:1200,f1:300,dur:.3,g:.2}); S.chime(t,[74,81,86,93],{g:.05,step:.03,decay:.7}); }
-    else if(kind==='plunge'){ S.thud(t,{g:.8,f0:100,f1:30,dur:.5}); S.rumble&&S.rumble(t,{g:.35,dur:.9,f0:60,f1:35}); S.chime(t+.04,[62,69,74,81],{g:.08,step:.05,decay:1.4}); }
+    else if(kind==='plunge'){ if(!rec){ S.thud(t,{g:.8,f0:100,f1:30,dur:.5}); S.rumble&&S.rumble(t,{g:.35,dur:.9,f0:60,f1:35}); } S.chime(t+.04,[62,69,74,81],{g:.08,step:.05,decay:1.4}); }
     else if(kind==='great'){ S.chime(t,[74,81,86,93],{g:.1,step:.03,decay:.8}); S.whoosh(t,{f0:500,f1:4200,dur:.45,g:.24}); }
   }catch(_){}
 }

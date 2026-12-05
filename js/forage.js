@@ -224,7 +224,9 @@ function canPick(s){ return !!s&&s.ready&&looping(); }
 function scrape(){
   const s=byId.kiln; if(!s||!looping())return 0;
   if(!s.ready){ try{ G.ui.toast('Scraped bare','More pitch will seep up in '+fmt(s.left)); }catch(e){} return 0; }
-  try{ const A=G.audio; if(A&&A.ready&&A.S&&A.S.thud)A.S.thud(A.context.currentTime,{g:.12,dur:.16}); }catch(e){}
+  // the pot knock: skipped when audio.js has the kiln_scrape recording (it plays on forage:pick and has the knock in it)
+  try{ const A=G.audio, L=A&&A.sfx&&A.sfx.list, rec=!!L&&Object.keys(L).some(k=>/^kiln_scrape(-\d+)?$/.test(k));
+    if(A&&A.ready&&A.S&&A.S.thud&&!rec)A.S.thud(A.context.currentTime,{g:.12,dur:.16}); }catch(e){}
   return give(s);
 }
 function readNote(){
