@@ -1100,7 +1100,12 @@ function updateCreatureLoops(mode){
    level (g .12 = .5: Heath found them too loud at 1 and asked for half), a wider pitch spread so repeats differ. */
 const INTERACT_GAIN=.4;
 const rfx=(name,fb,o)=>{ if(!playSfx(name,Object.assign({dest:sfxBus},o)))fb(); };
-const footstep=(t,surf,g)=>rfx('step_'+surf,()=>S.step(t,surf,g),{gain:U.clamp(g/.24,.2,1.25),vary:.14});
+/* per-surface trim on top of that. The step files are all cut to the same peak, so the long rustling ones carry far more
+   sound than the short stone clicks: Heath found stone right and grass (which is also the road off the plateau) still too
+   loud after the first halving, and asked for half again; then the same for forest leaves and wading, and a little off
+   sand, which "wasn't as bad as the others". */
+const STEP_TRIM={grass:.5,leaves:.5,wade:.5,sand:.75};
+const footstep=(t,surf,g)=>rfx('step_'+surf,()=>S.step(t,surf,g),{gain:U.clamp(g/.24,.2,1.25)*(STEP_TRIM[surf]||1),vary:.14});
 let lastState='idle', wasGround=true, fallV=0, stepDist=0, lastPos=null, charging=false, footEvents=false;
 function surfaceAt(p){
   if(cv.inside) return (p.y-cv.oy)<cv.water+.3?'wade':'wetstone';
