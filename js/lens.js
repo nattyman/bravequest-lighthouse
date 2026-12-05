@@ -28,7 +28,7 @@ const T={range:14, mirrorRange:26, maxBounce:6, cone:6, burnDecay:.5, catchR:.75
 const S={owned:false,focused:false,forced:false,said:{},range:T.range,focusT:0,heatFx:0,lastHitKind:null,hintT:0,hintNear:false};
 const burnables=[], mirrors=[];
 const beam={origin:V(), dir:V(0,0,-1), length:0, hit:null, segments:[], bounces:0};
-const _a=V(), _b=V(), _d=V(), _t=V(), _n=V();
+const _a=V(), _b=V(), _d=V(), _t=V(), _n=V(), _rs=V();
 
 /* ================================================================ API */
 function burnable(o){ if(!o)return o; o.heat=o.heat||0; o.burned=!!o.burned; o.radius=o.radius||.6; o.needs=o.needs||1.2;
@@ -66,8 +66,8 @@ function worldHit(from,dir,max){
   if(G.moves&&G.moves.raycast){ const r=G.moves.raycast(from,dir,max,{team:'__none__',step:.2}); if(r&&r.surface)return {dist:r.dist,point:r.point,surface:r.surface}; }
   return null;
 }
-/** ray vs sphere: distance along the ray or -1 */
-function raySphere(o,d,c,r,max){ _t.copy(c).sub(o); const b=_t.dot(d); if(b<0||b-r>max)return -1; const q=_t.lengthSq()-b*b; if(q>r*r)return -1; return Math.max(0,b-Math.sqrt(r*r-q)); }
+/** ray vs sphere: distance along the ray or -1 (its own scratch vector: aim() holds its target in _t across these calls) */
+function raySphere(o,d,c,r,max){ _rs.copy(c).sub(o); const b=_rs.dot(d); if(b<0||b-r>max)return -1; const q=_rs.lengthSq()-b*b; if(q>r*r)return -1; return Math.max(0,b-Math.sqrt(r*r-q)); }
 function monsterHit(o,d,max){
   let best=null, bd=max;
   for(const hb of G.hurtboxes){ if(hb.team!=='enemy'||(hb.alive&&!hb.alive()))continue; const h=hb.height||1.6;
@@ -115,11 +115,13 @@ function aim(){
     beam.origin.copy(origin); beam.dir.copy(_t).sub(origin).normalize(); if(isFinite(beam.dir.x)&&beam.dir.lengthSq()>.5)return true;
   }
   cam.updateMatrixWorld(); cam.getWorldDirection(_d);
-  // the point under the crosshair (or far along it)
-  let far=40; const w=worldHit(cam.position,_d,40); if(w)far=w.dist;
-  _t.copy(cam.position).addScaledVector(_d,Math.max(far,4));
-  for(const m of mirrors){ const t=raySphere(cam.position,_d,m.pos,(m.radius||T.catchR)*1.3,far); if(t>=0&&t<far){ far=t; _t.copy(m.pos); } }   // aim assist: a mirror under the crosshair takes the beam
-  for(const q of burnables){ if(q.burned&&!q.keep||(q.enabled&&!q.enabled()))continue; const t=raySphere(cam.position,_d,q.pos,q.radius*1.2,far); if(t>=0&&t<far){ far=t; _t.copy(q.pos); } }
+  // the point under the middle of the screen (or far along it). The look ray starts just past the Traveler, as the staff's
+  // aim ray does: starting at the camera, a wall or a bank between the camera and your back took the beam and it fired behind you
+  const pp=G.player.pos; _n.set(pp.x,pp.y+1.1,pp.z).sub(cam.position); _b.copy(cam.position).addScaledVector(_d,Math.max(.3,_n.dot(_d)+.35));
+  let far=40; const w=worldHit(_b,_d,40); if(w)far=w.dist;
+  _t.copy(_b).addScaledVector(_d,Math.max(far,4));
+  for(const m of mirrors){ const t=raySphere(_b,_d,m.pos,(m.radius||T.catchR)*1.3,far); if(t>=0&&t<far){ far=t; _t.copy(m.pos); } }   // aim assist: a mirror under the crosshair takes the beam
+  for(const q of burnables){ if(q.burned&&!q.keep||(q.enabled&&!q.enabled()))continue; const t=raySphere(_b,_d,q.pos,q.radius*1.2,far); if(t>=0&&t<far){ far=t; _t.copy(q.pos); } }
   beam.origin.copy(origin); beam.dir.copy(_t).sub(origin).normalize();
   if(!isFinite(beam.dir.x)||beam.dir.lengthSq()<.5)beam.dir.copy(_d);
   return true;

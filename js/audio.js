@@ -969,10 +969,10 @@ function updateCreatureLoops(mode){
 /* ---------- player & monster state polling ---------- */
 /* Rowan's own sounds: the recording `name` if one is loaded, else the synth noise in fb(). He is the listener, so they go straight
    to the sfx bus (the hits, played at the hit, are in the 'strike' handler). Footsteps: sfx/step_<surface>, gain from the synth's
-   level (g .12 = 1), a wider pitch spread so repeats differ. */
+   level (g .12 = .5: Heath found them too loud at 1 and asked for half), a wider pitch spread so repeats differ. */
 const INTERACT_GAIN=.4;
 const rfx=(name,fb,o)=>{ if(!playSfx(name,Object.assign({dest:sfxBus},o)))fb(); };
-const footstep=(t,surf,g)=>rfx('step_'+surf,()=>S.step(t,surf,g),{gain:U.clamp(g/.12,.4,2.5),vary:.14});
+const footstep=(t,surf,g)=>rfx('step_'+surf,()=>S.step(t,surf,g),{gain:U.clamp(g/.24,.2,1.25),vary:.14});
 let lastState='idle', wasGround=true, fallV=0, stepDist=0, lastPos=null, charging=false, footEvents=false;
 function surfaceAt(p){
   if(cv.inside) return (p.y-cv.oy)<cv.water+.3?'wade':'wetstone';
