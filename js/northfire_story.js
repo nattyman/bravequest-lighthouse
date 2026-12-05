@@ -56,8 +56,14 @@ const DAD='Tobias Knox', FIRE='The fire';
 const isPlay=()=>G.state.mode==='play';
 const inside=()=>{ const n=NF(); return !!(n&&n.inside); };
 const fighting=()=>{ const n=NF(); return !!(n&&n.fighting); };
-function sfx(kind){ try{ const A=G.audio; if(!A||!A.ready||!A.S)return; const t=A.context.currentTime;
+/* sfx(kind, name, pos): the recording `name` at pos (world; ref 12 m ≈ the drum's radius, as northfire.js's giant) when one is
+   loaded, else the synth `kind`. No name: the synth alone (the crumble's thuds) */
+function sfx(kind,name,pos){ try{ const A=G.audio; if(!A||!A.ready)return;
+  if(name&&A.sfx&&A.sfx.play&&A.sfx.play(name,{pos,ref:12,vary:.04}))return;
+  if(!A.S)return; const t=A.context.currentTime;
   if(kind==='thud')A.S.thud(t,{g:.3,dur:.4}); else if(kind==='clank'&&A.S.clank)A.S.clank(t,{g:.2,dur:.3}); }catch(e){} }
+const tobW=()=>W(T.x,T.y+1.1,T.z);
+const giantAt=()=>{ const g=GI(), p=g&&g.pos; return p&&isFinite(p.x)?V(p.x,p.y+2.6*(g.scale||1),p.z):W(0,2.6,0); };
 
 /* ================================================================ 2. HIM */
 function build(){
@@ -129,7 +135,7 @@ function pose(dt){
       if(T.pullT>0){ T.pullT-=dt; armLx=armRx=-2.6+.4*Math.sin(T.pullT*12); } rx=.1; break; }
     case 'throw': armLx=-2.4; rx=.15; break;
     case 'haul': armLx=armRx=-2.8+.35*Math.sin(T.t*10); rx=-.1; break;
-    case 'fly': { const f=T.fly; if(f){ f.t+=dt; const k=clamp(f.t/f.dur,0,1); T.x=lerp(f.x0,f.x1,k); T.z=lerp(f.z0,f.z1,k); y=Math.sin(k*PI)*1.6; rx=-1.2*k; if(k>=1){ T.fly=null; T.mode='down'; sfx('thud'); } } break; }
+    case 'fly': { const f=T.fly; if(f){ f.t+=dt; const k=clamp(f.t/f.dur,0,1); T.x=lerp(f.x0,f.x1,k); T.z=lerp(f.z0,f.z1,k); y=Math.sin(k*PI)*1.6; rx=-1.2*k; if(k>=1){ T.fly=null; T.mode='down'; sfx('thud','tobias_wall',tobW()); } } break; }
     case 'down': rx=-PI/2+.15; y=.18; armLx=-.4; armRx=-.3; break;
     case 'rise': { rx=lerp(-PI/2+.15,.1,smooth(0,1,T.t/1.2)); y=lerp(.18,0,smooth(0,1,T.t/1.2)); armRx=-1.0; break; }
     case 'grip': { const g=GI(), gl=giantLocal(); if(g&&gl){ const h=g.heading||0, s=g.scale||1;   // held against the white heart of it
@@ -254,7 +260,7 @@ function hint(){
     const h=headOf(), ang=Math.atan2(T.x,T.z), side=ang+.6, cx=Math.sin(side)*(R()-5.2), cz=Math.cos(side)*(R()-5.2);
     o.cp.copy(W(cx,1.5+.6*k,cz)); o.lp.copy(h).lerp(W(T.x*.6,1.6,T.z*.6),.15); o.fov=44-4*k;
   });
-  later(.9,()=>{ T.hook=true; T.mode='hook'; sfx('clank'); });   // a boathook, down off the wall; his hands won't keep still
+  later(.9,()=>{ T.hook=true; T.mode='hook'; sfx('clank','tobias_hook',tobW()); });   // a boathook, down off the wall; his hands won't keep still
   later(1.2,()=>line('That’s my boy. Put him down once more, and I’m coming in there.',DAD,'nfH1'));
   later(2.4,()=>runTo(out.x,out.z,1.4,null,true));
   later(5.7,()=>{ if(ST.scene==='hint'){ ST.scene=null; call(GI(),'hold',false); } });
@@ -280,11 +286,11 @@ function rescue(){
   }));
   T.hook=true; T.mode='throw';
   line('Here! It’s me you want, you bastard. It was always me!',DAD,'nfS1');
-  later(.5,()=>{ T.hook=false; sfx('clank'); call(GI(),'lunge',W(T.x,0,T.z)); });
+  later(.5,()=>{ T.hook=false; sfx('clank','tobias_hook_throw',tobW()); call(GI(),'lunge',W(T.x,0,T.z)); });
   later(.9,()=>{ T.mode='help'; runTo(feed.x,feed.z,6.2,()=>{ T.mode='haul'; facePoint(0,0); }); });
   later(2.7,()=>{ T.mode='haul'; });   // the great chain, up into the dark over the pit
   later(3.3,()=>{ const G_=GI(); if(G_){ call(G_,'douse',10,{by:'tobias',big:true}); call(G_,'setPhase',3); const mx=G_.maxHp||160; if(isFinite(G_.hp))call(G_,'setHp',Math.min(G_.hp,mx*.3)); }
-    sfx('thud'); });
+    sfx('thud','giant_deluge',giantAt()); });   // with the douse's own giant_douse (northfire.js)
   later(4.8,()=>{ const w=SPOT.wall(); T.mode='fly'; T.fly={t:0,dur:.45,x0:T.x,z0:T.z,x1:w.x,z1:w.z}; T.burn=.15; });
   later(5.2,()=>line('Half the sea comes down on it. It swats him into the wall, and his coat catches.',null,'nfS4'));
   later(5.4,()=>{ T.burn=1; });

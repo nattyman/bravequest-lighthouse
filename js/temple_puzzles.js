@@ -172,7 +172,8 @@ function turnMirror(id){
   if(id==='M2'&&!S.winch){ say('m2gone','The wheel spins loose. A chain runs up from it into the capital and down again through a slot in the floor, toward the east — whatever it held is gone below.',{priority:'high'}); return; }
   S.mirrors[id]=(S.mirrors[id]+1)%MIR[id].aims.length; const m=MIR[id];
   m.turnT=0; G.emit('temple:mirror',{id,idx:S.mirrors[id],facing:m.aims[S.mirrors[id]].name});
-  if(G.audio&&G.audio.S&&G.audio.context)try{ G.audio.S.thud(G.audio.context.currentTime,{g:.2,f0:220,f1:90,dur:.25}); }catch(_){}
+  const A=G.audio; let rec=false; try{ rec=!!(A&&A.ready&&A.sfx&&A.sfx.play&&A.sfx.play('tp_mirror_turn',{pos:m.pos,ref:6,vary:.07})); }catch(_){}
+  if(!rec&&A&&A.S&&A.context)try{ A.S.thud(A.context.currentTime,{g:.2,f0:220,f1:90,dur:.25}); }catch(_){}
   say('mirror1','Stone grinds on bronze. High on the pier, the old mirror swings round a quarter-turn and settles.');
 }
 function updateMirrors(dt){

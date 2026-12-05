@@ -56,7 +56,7 @@ function takePart(p){
   const n=count(); G.emit('boat:part',{id:p.id,count:n});
   try{ G.ui.toast(p.name,'For the boat · '+n+' of '+PARTS.length); }catch(e){}
   try{ G.ui.say(p.note,null,{priority:'normal',key:'boatPart-'+p.id}); }catch(e){}
-  try{ const A=G.audio; if(A&&A.ready&&A.S)A.S.thud(A.context.currentTime,{g:.2,dur:.18}); }catch(e){}
+  try{ const A=G.audio; if(A&&A.ready&&A.S&&!(A.sfx&&A.sfx.play&&A.sfx.play('boat_part',{pos:partPos(p),ref:4,vary:.05})))A.S.thud(A.context.currentTime,{g:.2,dur:.18}); }catch(e){}
   setQuest(); save();
 }
 
@@ -132,9 +132,12 @@ function patch(){
   const f=document.getElementById('fade'); if(f){ f.style.transition='opacity .6s'; f.style.opacity='.82'; }
 }
 const STRIKES=[.35,.8,1.25,1.7,2.15,2.6];
+/* the work: one recording (boat_patch, ~3 s of hammer and mallet) from the first strike when it's loaded; else the six synth strikes */
 function updateWork(dt){
   if(!work)return; work.t+=dt;
-  while(work.next<STRIKES.length&&work.t>=STRIKES[work.next]){ const i=work.next++; try{ const A=G.audio; if(A&&A.ready&&A.S){ const t=A.context.currentTime; (i%2?A.S.thud:A.S.clank)(t,{g:.16,dur:.2}); } }catch(e){} }
+  while(work.next<STRIKES.length&&work.t>=STRIKES[work.next]){ const i=work.next++; try{ const A=G.audio; if(A&&A.ready&&A.S){
+    if(i===0&&A.sfx&&A.sfx.play&&A.sfx.play('boat_patch',{vary:.02}))work.rec=true;
+    if(!work.rec){ const t=A.context.currentTime; (i%2?A.S.thud:A.S.clank)(t,{g:.16,dur:.2}); } } }catch(e){} }
   if(work.t>=3.2){ work=null; finish(false); const f=document.getElementById('fade'); if(f)f.style.opacity='0'; }
 }
 function finish(quiet){

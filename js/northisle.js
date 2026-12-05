@@ -369,7 +369,8 @@ function readBoard(b){
 }
 function tryDoor(){
   const first=!S.door; S.door=true; G.emit('north:door',{first});
-  try{ const A=G.audio; if(A&&A.ready&&A.S){ const t=A.context.currentTime; A.S.thud(t,{g:.22,dur:.2}); A.S.thud(t+.32,{g:.18,dur:.18}); } }catch(e){}
+  try{ const A=G.audio; if(A&&A.ready&&A.S&&!(doorPos&&A.sfx&&A.sfx.play&&A.sfx.play('tower_door_barred',{pos:doorPos.clone().setY(TOWER.base+1.2),ref:4,vary:.05}))){
+    const t=A.context.currentTime; A.S.thud(t,{g:.22,dur:.2}); A.S.thud(t+.32,{g:.18,dur:.18}); } }catch(e){}
   if(first){ say('Barred. From the inside.','Rowan',{key:'door1'}); later(1.6,()=>say('Someone’s up there. Someone keeps that fire lit.','Rowan',{key:'door2'}));
     later(3.4,()=>say('Wreckers always have a way up from the water. There’ll be another way in.','Rowan',{key:'door4'})); }
   else say('Still barred. Whoever’s inside isn’t coming down.','Rowan',{key:'door3'});

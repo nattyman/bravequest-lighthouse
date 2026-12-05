@@ -100,9 +100,12 @@ function updateFx(dt){
     s.material.opacity=Math.sin(k*PI)*.9; s.scale.setScalar(.09*(1-k*.4)); }
 }
 
-/* ---------- sounds (synth placeholders on the shared palette) ---------- */
+/* ---------- sounds: Rowan's own, flat on the sfx bus. A recording when one is loaded, else the synth on the shared palette;
+   'mended' stays synth (a tuned chime). The refusal is a quiet tap, so its recording plays at half level ---------- */
+const REC={uncork:['potion_uncork',1],gulp:['potion_gulp',1],no:['potion_refuse',.5]};
 function sfx(kind){
   const A=G.audio; if(!A||!A.ready||!A.S||!A.context)return;
+  const r=REC[kind]; if(r&&A.sfx&&A.sfx.play){ try{ if(A.sfx.play(r[0],{gain:r[1],vary:.06}))return; }catch(_){} }
   const S2=A.S, t=A.context.currentTime;
   try{
     if(kind==='uncork'){ S2.clank(t,{f:1850,g:.035}); S2.thud(t+.06,{g:.12,f0:900,f1:420,dur:.05,click:.6,nf:3200}); }      // glass clink + cork pop

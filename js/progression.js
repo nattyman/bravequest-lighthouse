@@ -765,7 +765,10 @@ let tempering=null, justTempered=null;
 function temperClang(i){
   const A=G.audio; if(!A||!A.ready||!A.S||!A.context)return;
   const t=A.context.currentTime, S2=A.S;
-  try{ S2.clank&&S2.clank(t,{g:.13+.02*i}); S2.thud&&S2.thud(t,{g:.18,dur:.2}); if(i===TEMPER_STRIKES.length-1)S2.bell&&S2.bell(t+.05,57,{g:.12,decay:3}); }catch(_){}
+  // the strike (clank + thud): the recording when one is loaded, each a little louder like the synth's clank (.13 → .19; gain 1 at
+  // its mean .16), flat (he's at the bench); the bell on the last strike stays synth
+  let rec=false; try{ rec=!!(A.sfx&&A.sfx.play&&A.sfx.play('temper_strike',{gain:(.13+.02*i)/.16,vary:.05})); }catch(_){}
+  try{ if(!rec){ S2.clank&&S2.clank(t,{g:.13+.02*i}); S2.thud&&S2.thud(t,{g:.18,dur:.2}); } if(i===TEMPER_STRIKES.length-1)S2.bell&&S2.bell(t+.05,57,{g:.12,decay:3}); }catch(_){}
 }
 function temper(id){
   if(tempering||owns(id)||!canBuy(id))return false;
