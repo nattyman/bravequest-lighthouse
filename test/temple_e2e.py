@@ -75,6 +75,19 @@ PLACE=[
    " G.step(1/30,10); const on=G.lens.focused, shut=L.shut, len=+G.lens.beam.length.toFixed(2), segs=G.lens.beam.segments.length; T.place.key('KeyF',false); G.step(1/30,3);"
    " return {early,on,shut,len,segs,off:G.lens.focused,after:L.shut,fo}; })()",
    lambda r: r['early'] is False and r['on'] and r['shut'] is False and r['segs']>=1 and 0<r['len']<=14.5 and r['off'] is False and r['after'] is False and r['fo'][:2]==[True,False]),
+ # the held beam goes where the camera looks (real look input, dragged: it once kept one world direction however you
+ # turned), and the Traveler turns to face it. The drag is let go only at the end: a mouse-up here reads as a staff swing
+ ("place:lensAim", "(()=>{ const L=G.items.lantern, P=G.player, cv=document.querySelector('canvas'), d=new THREE.Vector3(), w=new THREE.Vector3(); L.shut=false; P.lockTarget=null; G.step(1/30,2);"
+   " const look=(dx,dy)=>{ window.dispatchEvent(new MouseEvent('mousemove',{movementX:dx,movementY:dy})); G.step(1/30,15); };"
+   # miss: how far the beam's line passes from the line of sight through the middle of the screen (they cross ahead of you; a seal
+   # or a mirror near the middle takes the beam to its centre, so up to its radius)
+   " const yaw=v=>Math.atan2(v.x,v.z), read=()=>{ G.camera.getWorldDirection(d); const B=G.lens.beam, b=B.dir; w.copy(G.camera.position).sub(B.origin); const k=d.dot(b), e=d.dot(w), f=b.dot(w), den=1-k*k||1e-6, tc=(k*f-e)/den, tb=(f-k*e)/den;"
+   "   const miss=w.clone().addScaledVector(d,tc).addScaledVector(b,-tb).length(); return {miss:+miss.toFixed(2),ahead:tc>0&&tb>0,beam:+yaw(b).toFixed(2),face:+Math.abs(G.U.angDiff(P.heading,P.camYaw)).toFixed(2)}; };"
+   " cv.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0})); T.place.key('KeyF',true); G.step(1/30,32); const on=G.lens.focused, a=[read()]; for(let i=0;i<3;i++){ look(-374,0); a.push(read()); }"
+   " look(0,-260); G.camera.getWorldDirection(d); const up={cam:+d.y.toFixed(2),beam:+G.lens.beam.dir.y.toFixed(2)}; look(0,200);"
+   " const turned=Math.max(...a.map(x=>Math.abs(G.U.angDiff(x.beam,a[0].beam))));"
+   " T.place.key('KeyF',false); G.step(1/30,3); const off=G.lens.focused; window.dispatchEvent(new MouseEvent('mouseup',{bubbles:true})); G.step(1/30,24); return {on,a,up,turned:+turned.toFixed(2),off}; })()",
+   lambda r: r['on'] and r['off'] is False and all(x['miss']<1 and x['ahead'] and x['face']<.3 for x in r['a']) and r['turned']>.8 and r['up']['cam']>.2 and r['up']['beam']>.2),
  # the first burn: the recess's roots (~1.2 s of beam), the offering behind
  ("place:recess", "(()=>{ const s=G.templePuzzles.lensSeals.recess; const a=G.temple.rooms.reliquary.anchors.recess; G.player.teleport(a.x,a.y,a.z+4,Math.PI); G.step(1/30,4); let ev=null; G.on('lens:burn',e=>{ if(e.id==='seal:recess')ev=e; });"
    " const r=T.place.beam(s.b.pos,50); G.step(1/30,4); G.player.teleport(a.x,a.y,a.z+1.4,Math.PI); G.step(1/30,30); const v0=G.inv.count('vial'); const lab=T.place.use(/offering/); G.step(1/30,4);"
