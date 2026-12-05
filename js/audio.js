@@ -892,6 +892,11 @@ function updateCreatureLoops(mode){
 }
 
 /* ---------- player & monster state polling ---------- */
+/* Rowan's own sounds: the recording `name` if one is loaded, else the synth noise in fb(). He is the listener, so they go straight
+   to the sfx bus (the hits, played at the hit, are in the 'strike' handler). Footsteps: sfx/step_<surface>, gain from the synth's
+   level (g .12 = 1), a wider pitch spread so repeats differ. */
+const rfx=(name,fb,o)=>{ if(!playSfx(name,Object.assign({dest:sfxBus},o)))fb(); };
+const footstep=(t,surf,g)=>rfx('step_'+surf,()=>S.step(t,surf,g),{gain:U.clamp(g/.12,.4,2.5),vary:.14});
 let lastState='idle', wasGround=true, fallV=0, stepDist=0, lastPos=null, charging=false, footEvents=false;
 function surfaceAt(p){
   if(cv.inside) return (p.y-cv.oy)<cv.water+.3?'wade':'wetstone';
@@ -907,22 +912,22 @@ function updatePlayerSounds(dt){
   const P=G.player; if(!P||!P.pos)return; const t=ctx.currentTime;
   const st=P.state||'idle';
   if(st!==lastState){
-    if(st==='roll')S.whoosh(t,{f0:300,f1:1200,dur:.32,g:.22});
-    if(st==='jump')S.whoosh(t,{f0:500,f1:1500,dur:.18,g:.1});
-    if(st==='glide'){ S.whoosh(t,{f0:200,f1:900,dur:.35,g:.3}); S.thud(t,{g:.12,f0:160,f1:80,dur:.08}); }
+    if(st==='roll')rfx('rowan_roll',()=>S.whoosh(t,{f0:300,f1:1200,dur:.32,g:.22}));
+    if(st==='jump')rfx('rowan_jump',()=>S.whoosh(t,{f0:500,f1:1500,dur:.18,g:.1}));
+    if(st==='glide')rfx('rowan_glide',()=>{ S.whoosh(t,{f0:200,f1:900,dur:.35,g:.3}); S.thud(t,{g:.12,f0:160,f1:80,dur:.08}); });
     if(st==='interact')S.whoosh(t,{f0:800,f1:1600,dur:.15,g:.05});
     lastState=st;
   }
   // landing
   if(!P.grounded){ fallV=Math.min(fallV,P.vel?P.vel.y:0); }
-  if(P.grounded&&!wasGround&&lastPos){ const k=U.clamp(-fallV/14,0,1); if(k>.15){ S.thud(t,{g:.15+k*.45,f0:120,f1:40,dur:.25}); S.step(t,surfaceAt(P.pos),.18+k*.2); } fallV=0; }
+  if(P.grounded&&!wasGround&&lastPos){ const k=U.clamp(-fallV/14,0,1); if(k>.15){ rfx('rowan_land',()=>S.thud(t,{g:.15+k*.45,f0:120,f1:40,dur:.25}),{gain:(.15+k*.45)/.6}); footstep(t,surfaceAt(P.pos),.18+k*.2); } fallV=0; }
   wasGround=P.grounded;
   // footsteps: player.js emits 'player:footstep' on each heel strike of the walk/run cycle, so sound and feet stay in step.
   // Fallback (no events seen, e.g. an old player module): by distance, using the same stride the animation uses.
   if(!footEvents&&lastPos&&P.grounded&&st!=='roll'&&st!=='dead'){
     const d=Math.hypot(P.pos.x-lastPos.x,P.pos.z-lastPos.z); const spd=d/Math.max(dt,1e-3);
     if(spd>.6&&d<2){ stepDist+=d; const perM=3.4+(1.3-3.4)*U.clamp((spd-1)/7.2,0,1), stride=Math.PI/perM;
-      if(stepDist>stride){ stepDist=0; S.step(t,surfaceAt(P.pos),U.clamp(.06+spd*.012,.06,.15)); } }
+      if(stepDist>stride){ stepDist=0; footstep(t,surfaceAt(P.pos),U.clamp(.06+spd*.012,.06,.15)); } }
   }
   lastPos=lastPos||new THREE.Vector3(); lastPos.copy(P.pos);
   // staff charge hum
@@ -1030,25 +1035,25 @@ function updateMonsterSounds(){
 }
 
 /* ---------- event sounds ---------- */
-let lastObjective='';
+let lastObjective='', hollowDeathT=-9;
 function wire(){
   G.on('player:attack',e=>{ if(!ctx)return; const t=ctx.currentTime;
-    if(e&&e.shove){S.whoosh(t,{f0:300,f1:800,dur:.18,g:.12});return;}
-    if(e&&e.bolt){ S.chime(t,[81,88,93],{g:.1,step:.03,decay:.6}); S.whoosh(t,{f0:900,f1:4000,dur:.35,g:.18}); return; }
-    if(e&&e.spin){ S.whoosh(t,{f0:300,f1:2600,dur:.6,g:.38}); S.chime(t+.1,[74,81,86],{g:.07,step:.06,decay:.8}); return; }
-    const c=(e&&e.combo)||1; S.whoosh(t,{f0:c===3?280:420,f1:c===3?1800:2600,dur:c===3?.36:.24,g:c===3?.36:.28}); });
+    if(e&&e.shove){ rfx('staff_shove',()=>S.whoosh(t,{f0:300,f1:800,dur:.18,g:.12})); return; }
+    if(e&&e.bolt){ S.chime(t,[81,88,93],{g:.1,step:.03,decay:.6}); rfx('staff_bolt',()=>S.whoosh(t,{f0:900,f1:4000,dur:.35,g:.18})); return; }
+    if(e&&e.spin){ rfx('staff_spin',()=>S.whoosh(t,{f0:300,f1:2600,dur:.6,g:.38})); S.chime(t+.1,[74,81,86],{g:.07,step:.06,decay:.8}); return; }
+    const c=(e&&e.combo)||1; rfx(c===3?'staff_heavy':'staff_swing',()=>S.whoosh(t,{f0:c===3?280:420,f1:c===3?1800:2600,dur:c===3?.36:.24,g:c===3?.36:.28})); });
   G.on('strike',e=>{ if(!ctx||!e||e.team!=='player')return; const t=ctx.currentTime;
     for(const h of e.hits||[]){ const m=h.monster; if(m&&m.kind==='hollow'&&!m.dying){ lastHurtSeen.set(m,m.lastHit); hollowHurt(m,e.kind==='swarm'); }
       else if(m&&m.boss&&m.kind==='stag'&&!m.dying)stagHurt(m); }
-    const hb=e.hits&&e.hits[0]; const out=hb?at(new THREE.Vector3(hb.pos.x,hb.pos.y+1,hb.pos.z),5):sfxBus;
+    const hb=e.hits&&e.hits[0], hp=hb?new THREE.Vector3(hb.pos.x,hb.pos.y+1,hb.pos.z):null, out=at(hp,5);
     if(e.kind==='swarm'){ S.hiss(t,{dest:out,dur:.25,f0:2000,f1:4500,g:.06}); return; }
-    S.thud(t,{dest:out,g:.5,f0:150,f1:55,dur:.22,nf:2600}); S.hiss(t,{dest:out,dur:.12,f0:1800,f1:900,g:.12,Q:1});
+    if(!playSfx(e.kind==='bolt'?'bolt_hit':'staff_hit',{pos:hp,ref:5})){ S.thud(t,{dest:out,g:.5,f0:150,f1:55,dur:.22,nf:2600}); S.hiss(t,{dest:out,dur:.12,f0:1800,f1:900,g:.12,Q:1}); }
     if(e.kind==='bolt')S.chime(t,[86,93],{dest:out,g:.08,step:.02,decay:.5}); });
-  G.on('player:hurt',e=>{ if(!ctx)return; const t=ctx.currentTime; S.thud(t,{g:.6,f0:110,f1:40,dur:.3}); S.whoosh(t,{f0:900,f1:300,dur:.25,g:.12});
+  G.on('player:hurt',e=>{ if(!ctx)return; const t=ctx.currentTime; rfx('rowan_hurt',()=>{ S.thud(t,{g:.6,f0:110,f1:40,dur:.3}); S.whoosh(t,{f0:900,f1:300,dur:.25,g:.12}); });
     if(G.player.hp<=2&&G.player.hp>0){ for(let i=0;i<3;i++)S.chime(t+.25+i*.32,[86],{g:.06,decay:.25}); } });
   // death: the motif falls apart, slowly (F E C … A) — the recording fades out via MIX.dead
   G.on('player:footstep',e=>{ footEvents=true; if(!ctx)return; const P=G.player; if(!P||!P.grounded||P.state==='roll'||P.state==='dead')return;
-    const spd=e&&e.spd||3; S.step(ctx.currentTime,surfaceAt(P.pos),U.clamp(.06+spd*.012,.06,.15)); });
+    const spd=e&&e.spd||3; footstep(ctx.currentTime,surfaceAt(P.pos),U.clamp(.06+spd*.012,.06,.15)); });
   G.on('player:dead',()=>{ if(!ctx)return; const t=ctx.currentTime; S.rumble(t,{g:.5,dur:3,f0:55,f1:30}); S.chime(t+.4,[65,64,60,57],{g:.09,step:.5,decay:2.4,dest:synthBus}); });
   // respawn: the leitmotif's head D–E–F rising to A, on the beat grid
   G.on('player:respawn',()=>{ if(!ctx)return; const t=onGrid(ctx.currentTime,PULSE); S.chime(t,[62,64,65,69,74],{g:.08,step:PULSE*.5,decay:1.6,dest:synthBus}); });
@@ -1074,6 +1079,8 @@ function wire(){
     phrase('horn',synthBus,t+1.2,MOTIF,{tr:-12,g:.09,unit:PULSE*1.2}); });
   G.on('monster:killed',e=>{ if(!ctx||!e)return; const t=ctx.currentTime; const out=at(new THREE.Vector3(e.pos.x,e.pos.y+1,e.pos.z),e.boss?12:5);
     if(e.boss&&e.kind==='stag'&&playSfx('stag_death',{pos:new THREE.Vector3(e.pos.x,e.pos.y+2.6,e.pos.z),ref:14,gain:1,vary:0})){ S.dissolve(t,{dest:out,dur:3,g:.2}); return; }
+    // a Hollow: its recording instead of the generic dissolve, one at a time (a boss taking its brood with it kills several at once)
+    if(!e.boss&&e.kind==='hollow'&&t-hollowDeathT>.3&&playSfx('hollow_death',{pos:new THREE.Vector3(e.pos.x,e.pos.y+1.6,e.pos.z),ref:6,gain:.9,vary:.04})){ hollowDeathT=t; return; }
     S.dissolve(t,{dest:out,dur:e.boss?3:1.2,g:e.boss?.4:.22}); if(e.boss){ S.rumble(t,{dest:out,g:.8,dur:4,f0:60,f1:25}); } });
   // victory: bells + choir in D major, the hook (D E~ C# E F# E C# D~) brightened on music box
   G.on('boss:dead',()=>{ if(!ctx)return; const t=onGrid(ctx.currentTime+1.5,BEAT);
@@ -1777,7 +1784,7 @@ function buildUI(){
 }
 
 /* ---------- system ---------- */
-G.audio={settings,get ready(){return !!ctx;},get context(){return ctx;},get output(){return comp;},get layers(){return layers;},get _amb(){return amb;}, sfx:{list:SFX_LIST,get loaded(){return Object.keys(sfxBuf).filter(k=>sfxBuf[k].buf);},play:(n,o)=>playSfx(n,o||{}),get loops(){return loops.size;}, get log(){return sfxLog.slice();}},S,I,unlock,
+G.audio={settings,get ready(){return !!ctx;},get context(){return ctx;},get output(){return comp;},get layers(){return layers;},get _amb(){return amb;}, sfx:{list:SFX_LIST,get loaded(){return Object.keys(sfxBuf).filter(k=>sfxBuf[k].buf);},play:(n,o)=>playSfx(n,o||{}),get loops(){return loops.size;}, get log(){return sfxLog.slice();},surface:p=>surfaceAt(p||G.player.pos)},S,I,unlock,
   music:{ get loaded(){return rec.loaded;}, get failed(){return rec.failed;}, get error(){return rec.error;}, get playing(){return rec.playing;},
     get state(){return rec.state;}, get override(){return rec.override;}, get startTime(){return rec.start;}, get offset(){return rec.offset;},
     get groups(){ const o={}; for(const k of REC.files){ const n=rec.nodes[k]; o[k]={loaded:!!rec.bufs[k],duration:rec.bufs[k]?rec.bufs[k].duration:0,playing:!!(n&&n.src),gain:n?+n.gain.gain.value.toFixed(3):0,target:+(rec.w[k]||0).toFixed(3)}; } return o; },
