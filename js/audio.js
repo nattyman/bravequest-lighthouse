@@ -717,7 +717,27 @@ const SFX_LIST={
   // magical reveal (the reward moment, a freed negative, the chest) and victory (bosses, a new heart)
   'reward_sting-1':{peak:0.04}, 'reward_sting-2':{peak:0.495}, 'reward_sting-3':{peak:0.275}, 'reward_sting-4':{peak:0.12},   // sparkling reveal
   'victory-1':{peak:1.085}, 'victory-2':{peak:2.105}, 'victory-3':{peak:2.175},   // orchestral victory
-  hound_flee:{peak:0.195}, hound_death:{peak:0.525}
+  hound_flee:{peak:0.195}, hound_death:{peak:0.525},
+  // the Drowned (leveled from Heath's ElevenLabs take, 2026-12-04)
+  drowned_windup:{peak:0.175},   // groan over the grab / lurch wind-up
+  // Brinelings (ElevenLabs takes, cut and leveled 2026-12-04; played by caveMonster below)
+  'brineling_chitter-1':{peak:0.095}, 'brineling_chitter-2':{peak:0.035}, 'brineling_chitter-3':{peak:0.035}, 'brineling_chitter-4':{peak:0.225},   // claws raised and rattling (wind-up), and now and then while it roams
+  'brineling_scuttle-1':{peak:0.015}, 'brineling_scuttle-2':{peak:0.015}, 'brineling_scuttle-3':{peak:0.025}, 'brineling_scuttle-4':{peak:0.015},   // one leg tick per stretch of ground covered
+  'brineling_snap-1':{peak:0.025}, 'brineling_snap-2':{peak:0.015},   // the claw snap
+  'brineling_hurt-1':{peak:0.205}, 'brineling_hurt-2':{peak:0.255},   // squeal when struck
+  'brineling_death-1':{peak:0.545}, 'brineling_death-2':{peak:0.195},   // crushed shell
+  // the Nameless (ElevenLabs takes, 2026-12-04; namelessSnd)
+  'nameless_murmur-1':{peak:0.175}, 'nameless_murmur-2':{peak:1.265},   // wordless murmur while one is near
+  'nameless_grab-1':{peak:0.445}, 'nameless_grab-2':{peak:0.265},   // moan over the grab wind-up
+  'nameless_hurt-1':{peak:0.085}, 'nameless_hurt-2':{peak:0.095},   // thump into cloth and paper
+  'nameless_death-1':{peak:0.375}, 'nameless_death-2':{peak:0.555},   // a sigh as it goes
+  // the Vigilants (ElevenLabs takes, 2026-12-04; vigilantSnd, and temple_boss.js for the burn)
+  'vigilant_glance-1':{peak:0.025}, 'vigilant_glance-2':{peak:0.015},   // a blow skidding off the ink skin
+  'vigilant_windup-1':{peak:0.125}, 'vigilant_windup-2':{peak:0.095},   // sleeves rising before the sweep
+  'vigilant_hiss-1':{peak:0.275}, 'vigilant_hiss-2':{peak:0.325},   // it turns toward your light
+  'vigilant_burn-1':{peak:0.695}, 'vigilant_burn-2':{peak:0.205},   // the ink skin charring away
+  'vigilant_hurt-1':{peak:0.025}, 'vigilant_hurt-2':{peak:0.035},   // grunt when struck
+  'vigilant_death-1':{peak:0.825}, 'vigilant_death-2':{peak:0.595}   // breath dissolving into fog
 };
 const sfxBuf={}, sfxGroups={};
 for(const stem in SFX_LIST){ const base=stem.replace(/-\d+$/,''); (sfxGroups[base]=sfxGroups[base]||[]).push(stem); }
@@ -885,6 +905,20 @@ function houndSound(m,s,prev,t,out){
   else if(s==='flee'){ if(!playSfx('hound_flee',{pos:hp,ref:5,gain:.85,vary:.06}))S.shriek(t,{dest:out,f:1500,g:.08}); }
   else if(s==='dying'){ playSfx('hound_death',{pos:hp,ref:6,gain:.9,vary:.04}); }
 }
+/* The Drowned (north island graveyard, monsters.js): a waterlogged groan over the grab / lurch wind-up (lead = grabWind
+   1.05 s or lurchWind 1.3 s). Recorded file: sfx/drowned_windup.mp3 (made in ElevenLabs). peakAt would start a longer take
+   partway in so its peak lands as the arms come down; this one peaks 0.175 s in, so it plays from the start of the wind-up.
+   If the file is missing the synth groan below stands in. */
+const drownedSeen=new WeakMap();
+function drownedSnd(m){
+  if(!ctx)return; const P=G.player, prev=drownedSeen.get(m), s=m.state; if(prev===s)return; drownedSeen.set(m,s);
+  if(prev===undefined||s!=='windup'||m.dying)return;
+  if(Math.hypot(m.pos.x-P.pos.x,m.pos.z-P.pos.z)>40)return;
+  const t=ctx.currentTime, hp=new THREE.Vector3(m.pos.x,m.pos.y+1.6,m.pos.z), PR=(G.monsters.params||{}).drowned||{};
+  const W=m.atk==='lurch'?(PR.lurchWind||1.3):(PR.grabWind||1.05);
+  if(playSfx('drowned_windup',{pos:hp,ref:6,gain:1,vary:.06,peakAt:W+.04}))return;
+  const out=at(hp,5); S.moan(t,{dest:out,f:95+Math.random()*25,dur:W+.3,g:.16}); S.hiss(t+W*.5,{dest:out,dur:W*.6,f0:300,f1:1400,g:.1});
+}
 const LUNGE_HIT=.2; // s after entering 'attack' that a lunge strikes (monsters.js: v=lungeDist/.26)
 function updateMonsterSounds(){
   if(!G.monsters||!G.monsters.list){ if(extraMon.length)for(const m of extraMon)caveMonster(m); return; } const t=ctx.currentTime, P=G.player;
@@ -893,6 +927,7 @@ function updateMonsterSounds(){
     if(m.kind==='brineling'||m.kind==='undertow'){ caveMonster(m); continue; }
     if(m.kind==='nameless'){ namelessSnd(m); continue; }
     if(m.kind==='vigilant'){ vigilantSnd(m); continue; }
+    if(m.kind==='drowned'){ drownedSnd(m); continue; }
     // player hits arrive via the 'strike' event (which records lastHit); any other hit is the moth swarm (creatures.js calls hb.hit directly)
     if(m.kind==='hollow'&&m.lastHit!=null&&lastHurtSeen.get(m)!==m.lastHit){ lastHurtSeen.set(m,m.lastHit); if(!m.dying)hollowHurt(m,true); }
     const prev=mStates.get(m); const s=m.state; if(prev===s)continue; mStates.set(m,s); if(prev===undefined&&!(m.boss&&s==='intro'))continue;   // a boss is born in 'intro': its entrance must still sound
@@ -1231,9 +1266,9 @@ function caveMonster(m){
     if(s!==prev&&/attack|snap|pinch|bite|strike/.test(s))cfx('brineling_snap',bpos(),'snap',{ref:4});
     // scuttle clicks by distance travelled
     const mv=Math.hypot(m.pos.x-M.last.x,m.pos.z-M.last.z); M.last.copy(m.pos);
-    if(mv<2){ M.acc+=mv; if(M.acc>.22){ M.acc=0; cfx('brineling_scuttle',bpos(),'scuttle',{ref:3,arg:rnd(.025,.05)}); } }
+    if(mv<2){ M.acc+=mv; if(M.acc>.22){ M.acc=0; const sg=rnd(.025,.05); cfx('brineling_scuttle',bpos(),'scuttle',{ref:3,arg:sg,sfx:{gain:sg/.05}}); } }
     if(/eat|feed|nibble/.test(s)&&(M.nib-=dt)<=0){ M.nib=rnd(.2,.32); CS.nibble(t,at(bpos(),3)); }
-    if((M.chit-=dt)<=0){ const hunting=s&&s!=='idle'; M.chit=hunting?rnd(.8,2):rnd(1.8,4.5); if(d<20)cfx('brineling_chitter',bpos(),'chitter',{ref:3,arg:hunting?.06:.04}); }
+    if((M.chit-=dt)<=0){ const hunting=s&&s!=='idle'; M.chit=hunting?rnd(.8,2):rnd(1.8,4.5); if(d<20)cfx('brineling_chitter',bpos(),'chitter',{ref:3,arg:hunting?.06:.04,sfx:{gain:hunting?.7:.45}}); }   // quieter than the wind-up rattle, as the synth is
     return;
   }
   // the Undertow
