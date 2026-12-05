@@ -23,10 +23,10 @@
 # (order 92.5) copies each frame's new entries of G.audio.sfx.log (which keeps only the last 40) into a full history; every synth
 # voice (G.audio.S.*) is wrapped to count its calls.
 # Each check has a time budget; a check whose groundwork failed is reported SKIP (and counts as failed).
-# Usage: python3 test/bosssfx_e2e.py "http://localhost:PORT/dev.html?debug&headless"
+# Usage: python3 test/bosssfx_e2e.py "http://localhost:PORT/dev.html?debug&headless&sfx=all"   (sfx=all: every recording at startup, as before lazy loading)
 import asyncio, json, sys, time
 from playwright.async_api import async_playwright
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8991/dev.html?debug&headless"
+URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8991/dev.html?debug&headless&sfx=all"
 RESERVED = {
     'giant':    ['giant_slam','giant_step','giant_whoosh','giant_douse','giant_roar','giant_chain','giant_crack'],
     'drowned':  ['drowned_rise','drowned_sink','drowned_groan','drowned_windup','drowned_lunge','drowned_hurt','drowned_death'],

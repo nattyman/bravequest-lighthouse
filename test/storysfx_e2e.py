@@ -16,10 +16,10 @@
 # synth layer of a hook is told apart from every other sound by its exact parameters. Nothing a check asserts depends on a random
 # roll: variants are picked at random but the check accepts any stem of the group; no check waits on a monster's own choices.
 # Each check has a time budget; a check whose groundwork failed is reported SKIP (and counts as failed).
-# Usage: python3 test/storysfx_e2e.py "http://localhost:PORT/dev.html?debug&headless"
+# Usage: python3 test/storysfx_e2e.py "http://localhost:PORT/dev.html?debug&headless&sfx=all"   (sfx=all: every recording at startup, as before lazy loading)
 import asyncio, json, sys, time
 from playwright.async_api import async_playwright
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8812/dev.html?debug&headless"
+URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8812/dev.html?debug&headless&sfx=all"
 NAMES = ['ember_bark', 'ember_nip', 'corvin_caw', 'ember_scrabble', 'ember_sniff', 'corvin_snip', 'bundle_drop', 'seachest_open',
          'potion_uncork', 'potion_gulp', 'potion_refuse', 'boat_part', 'boat_patch', 'nc_sluice_wheel', 'nc_trap_shut', 'nc_trap_open',
          'rowan_doublejump', 'staff_lunge', 'staff_sweep', 'staff_whirl', 'staff_slam', 'staff_plunge',

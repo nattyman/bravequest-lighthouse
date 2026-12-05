@@ -1,9 +1,9 @@
 # Shade Hound sounds (sfx/hound_*.mp3): each state change plays its recording.
 # Stepped headless page (every frame runs, so short states are never skipped) with audio autoplay; spies on AudioBufferSourceNode.start to see which buffers play.
-# Usage: python3 test/houndsfx_e2e.py "http://localhost:PORT/dev.html?debug&headless"
+# Usage: python3 test/houndsfx_e2e.py "http://localhost:PORT/dev.html?debug&headless&sfx=all"   (sfx=all: every recording at startup, as before lazy loading)
 import asyncio, json, sys
 from playwright.async_api import async_playwright
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8991/dev.html?debug&headless"
+URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8991/dev.html?debug&headless&sfx=all"
 SPY = """(() => { window.__played=[]; const o=AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start=function(...a){ if(this.buffer&&!this.loop) window.__played.push(+this.buffer.duration.toFixed(2)); return o.apply(this,a); }; })();"""
 

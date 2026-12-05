@@ -20,10 +20,10 @@
 # 4. no page errors on either page.
 # Every check is deterministic: no random roll decides a pass. The ambience timers are stepped to their longest interval (owl 21 s,
 # creak 17 s of game time; the cave lap 3.2 s and the Undercroft creak's first 6 s, of audio time) and the rate limits are waited out.
-# Usage: python3 test/islandsfx_e2e.py "http://localhost:PORT/dev.html?debug&headless"
+# Usage: python3 test/islandsfx_e2e.py "http://localhost:PORT/dev.html?debug&headless&sfx=all"   (sfx=all: every recording at startup, as before lazy loading)
 import asyncio, json, re, sys, time
 from playwright.async_api import async_playwright
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8811/dev.html?debug&headless"
+URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8811/dev.html?debug&headless&sfx=all"
 NAMES = ['rowan_interact', 'lantern_pickup', 'lantern_drop', 'lantern_shutter_close', 'lantern_shutter_open', 'tower_door_dark',
          'tower_enter', 'lamp_placed', 'oil_apply', 'oil_catch', 'oil_end', 'oil_ignite', 'oil_burn', 'forage_pick', 'kiln_scrape',
          'owl_hoot', 'tree_creak', 'cave_lap', 'cave_vein_dry', 'cave_seal_seen', 'brineling_splash', 'cave_page', 'uc_creak',
