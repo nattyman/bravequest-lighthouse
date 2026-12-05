@@ -1146,9 +1146,13 @@ function readInput(){
   if(S.corvin&&C.on&&C.mode!=='task'&&C.mode!=='intro'&&C.scoutT<0){ const s=spotHere('corvin'); if(s)G.hint('T',s.prompt.replace('Corvin',NM.corvin)); }
 }
 
-/* ================================================================ 13. SOUNDS (synth, through audio.js's palette) */
+/* ================================================================ 13. SOUNDS (a recording when one is loaded, else the synth through audio.js's palette) */
+/* REC[kind] = [recording, vary]: played at the real position (the panner does the distance) at the caller's g; the bell stays synth (tuned) */
+const REC={bark:['ember_bark',.08],nip:['ember_nip',.06],caw:['corvin_caw',.07],scrabble:['ember_scrabble',.05],sniff:['ember_sniff',.06],
+  snip:['corvin_snip',.05],thump:['bundle_drop',.04],lid:['seachest_open',.04]};
 function sfx(kind,pos,g=1){
   const A=G.audio; if(!A||!A.ready||!A.S||!A.context)return; const S2=A.S, t=A.context.currentTime;
+  const r=REC[kind]; if(r&&A.sfx&&A.sfx.play){ try{ if(A.sfx.play(r[0],{pos:pos?V(pos.x,pos.y+.4,pos.z):undefined,ref:4,gain:g,vary:r[1]}))return; }catch(e){} }
   let k=1; const pp=P()&&P().pos; if(pos&&pp){ const d=pos.distanceTo(pp); k=clamp(1.4/(1+d*.12),.08,1); } g*=k;
   try{
     if(kind==='bark'){ S2.shriek(t,{f:1250,g:.07*g}); S2.shriek(t+.17,{f:1400,g:.06*g}); }

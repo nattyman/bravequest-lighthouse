@@ -386,10 +386,16 @@ function readLedger(){
 function lookToy(){ S.read.toy=true;
   say('A little boat carved from driftwood, painted blue, with an R cut in the keel.','Rowan',{key:'ncToy1'});
   later(2,()=>say('He made me one just like it, the winter before the Margery went out. I lost mine years ago.','Rowan',{key:'ncToy2'})); }
+/* a recording at pos (world) when one is loaded, else the synth in fb(S,t) */
+function rec(name,pos,fb){ try{ const A=G.audio; if(!A||!A.ready)return;
+  if(A.sfx&&A.sfx.play&&A.sfx.play(name,{pos,ref:6,vary:.03}))return;
+  if(A.S&&fb)fb(A.S,A.context.currentTime); }catch(e){} }
+const worldOf=(o,x,y,z)=>{ if(o&&o.getWorldPosition)return o.getWorldPosition(V(0,0,0)); return toWorld(x,y,z); };
+const trapW=()=>{ if(trap)return worldOf(trap); const sp=stairPt(ST.last,TF_R-.6); return toWorld(SHAFT.x+sp.x,TOP+sp.y+1.4,SHAFT.z+sp.z); };
 function turnWheel(){
   if(S.drained||S.draining)return; S.draining={t:0}; G.emit('northCave:sluice',{});
   say('The wheel is stiff, then it isn’t. Somewhere under the quay a gate grinds open, and the sea starts to go out of the low passage.',null,{key:'ncWheel'});
-  try{ const A=G.audio; if(A&&A.ready&&A.S){ const t=A.context.currentTime; A.S.clank&&A.S.clank(t,{g:.18,dur:.3}); A.S.thud(t+.6,{g:.2,dur:.4}); } }catch(e){}
+  rec('nc_sluice_wheel',worldOf(wheel,1.15,2.2,-25.4),(S_,t)=>{ S_.clank&&S_.clank(t,{g:.18,dur:.3}); S_.thud(t+.6,{g:.2,dur:.4}); });
 }
 function updateWater(dt){
   if(S.draining){ S.draining.t+=dt; S.water=lerp(.55,-1.7,smooth(0,4.5,S.draining.t)); if(wheel)wheel.rotation.x+=dt*2.2*(1-smooth(3,4.5,S.draining.t));
@@ -441,7 +447,7 @@ function updateScene(dt){
   else if(sc.phase==='up'){ const k=smooth(0,3,sc.t), p=stairPt(lerp(4,ST.last,k));
     knox.position.set(p.x,p.y,p.z); knox.rotation.y=-p.a-PI/2;
     if(sc.t>3.1){ knox.visible=false; if(S._glowUp)S._glowUp.intensity=.5; S.scene=null;
-      try{ const A=G.audio; if(A&&A.ready&&A.S){ const t=A.context.currentTime; A.S.thud(t,{g:.25,dur:.25}); A.S.clank&&A.S.clank(t+.35,{g:.14,dur:.2}); } }catch(e){}
+      rec('nc_trap_shut',trapW(),(S_,t)=>{ S_.thud(t,{g:.25,dur:.25}); S_.clank&&S_.clank(t+.35,{g:.14,dur:.2}); });
       say('The trapdoor bangs shut above. A bar drops across it.',null,{key:'ncTrap'});
       later(1.6,()=>say('Twenty years. He’s been up there twenty years, feeding that fire.','Rowan',{key:'ncAfter1'}));
       S.said.name=1; later(5.4,()=>{ S.said.name=0; learnName(); });
@@ -481,7 +487,7 @@ function learnName(){
   later(2.2,()=>say('The voice comes down through the boards. It isn’t his father’s. It sounds like a fire sounds, if a fire could learn a word.',null,{key:'ncName2'}));
   later(4.6,()=>say('Green light leaks round the trapdoor’s edges. The bar across it is glowing.',null,{key:'ncName3'}));
   later(7.4,()=>{ S.open=true; S.burning=null; setTrap(true); if(S._glowUp)S._glowUp.intensity=2.2;
-    try{ const A=G.audio; if(A&&A.ready&&A.S){ const t=A.context.currentTime; A.S.thud(t,{g:.3,dur:.4}); A.S.clank&&A.S.clank(t+.15,{g:.2,dur:.3}); } }catch(e){}
+    rec('nc_trap_open',trapW(),(S_,t)=>{ S_.thud(t,{g:.3,dur:.4}); S_.clank&&S_.clank(t+.15,{g:.2,dur:.3}); });
     say('The bar burns through and drops. The trapdoor swings open on its own.',null,{key:'ncName4'});
     later(1.8,()=>say('It knows my name.','Rowan',{key:'ncName5'})); later(3.6,()=>say('And he’s up there with it.','Rowan',{key:'ncName6'}));
     G.emit('northCave:open',{}); setQuest(); });

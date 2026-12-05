@@ -320,10 +320,13 @@ function updateAmbience(dt,ref,mode){
     if(cricketT<=0&&!forest&&ref.y<44){ cricketT=.25+Math.random()*1.1;
       const pos=new THREE.Vector3(ref.x+(Math.random()-.5)*24,ref.y,ref.z+(Math.random()-.5)*24), out=at(pos,6), n=2+(Math.random()*3|0), f=4200+Math.random()*700;
       for(let i=0;i<n;i++){const tt=t+i*.06; osc('sine',f,tt,tt+.05,envGain(out,tt,.004,.03*(1-cured*.3),0,.04));} }
-    if(forest){ owlT-=dt; if(owlT<=0){ owlT=9+Math.random()*12; const pos=new THREE.Vector3(ref.x+(Math.random()-.5)*50,ref.y+8,ref.z+(Math.random()-.5)*50), out=at(pos,10);
-        [[0,.42],[.55,.25],[.85,.55]].forEach(([d,len])=>{const tt=t+d; const s=osc('sine',390,tt,tt+len+.1,envGain(out,tt,.06,.07,len*.4,len*.5)); s.frequency.setValueAtTime(410,tt); s.frequency.linearRampToValueAtTime(360,tt+len);}); }
-      creakT-=dt; if(creakT<=0){ creakT=7+Math.random()*10; const pos=new THREE.Vector3(ref.x+(Math.random()-.5)*30,ref.y+4,ref.z+(Math.random()-.5)*30), out=at(pos,8);
-        const s=osc('sawtooth',70,t,t+1.4,filt('bandpass',420,4,envGain(out,t,.3,.05,.5,.5))); s.frequency.linearRampToValueAtTime(95,t+1.1); } }
+    // the old wood: three hoots (sfx/owl_hoot) and a trunk creaking (sfx/tree_creak), each placed at random around him; synth without the files
+    if(forest){ owlT-=dt; if(owlT<=0){ owlT=9+Math.random()*12; const pos=new THREE.Vector3(ref.x+(Math.random()-.5)*50,ref.y+8,ref.z+(Math.random()-.5)*50);
+        if(!playSfx('owl_hoot',{pos,ref:10,gain:1,vary:.04})){ const out=at(pos,10);
+          [[0,.42],[.55,.25],[.85,.55]].forEach(([d,len])=>{const tt=t+d; const s=osc('sine',390,tt,tt+len+.1,envGain(out,tt,.06,.07,len*.4,len*.5)); s.frequency.setValueAtTime(410,tt); s.frequency.linearRampToValueAtTime(360,tt+len);}); } }
+      creakT-=dt; if(creakT<=0){ creakT=7+Math.random()*10; const pos=new THREE.Vector3(ref.x+(Math.random()-.5)*30,ref.y+4,ref.z+(Math.random()-.5)*30);
+        if(!playSfx('tree_creak',{pos,ref:8,gain:1,vary:.06})){ const out=at(pos,8);
+          const s=osc('sawtooth',70,t,t+1.4,filt('bandpass',420,4,envGain(out,t,.3,.05,.5,.5))); s.frequency.linearRampToValueAtTime(95,t+1.1); } } }
   }
 }
 
@@ -822,7 +825,75 @@ const SFX_LIST={
   'uc_enter-1':{peak:0.095}, 'uc_enter-2':{peak:0.105},   // the trapdoor
   'uc_hit-1':{peak:0.045}, 'uc_hit-2':{peak:0.035},   // a blow on the Tithe-Keeper
   'tp_drip-1':{peak:0.025}, 'tp_drip-2':{peak:0.025},   // temple drips
-  'tp_hit-1':{peak:0.015}, 'tp_hit-2':{peak:0.055}   // a blow on the Answer
+  'tp_hit-1':{peak:0.015}, 'tp_hit-2':{peak:0.055},   // a blow on the Answer
+  // the companions (companions.js), potions (potions.js), the boat (boat.js) and the wreckers' stair (northcave.js)
+  'ember_bark-1':{peak:0.075}, 'ember_bark-2':{peak:0.075},   // Ember's yip (heel)
+  'ember_nip-1':{peak:0.045}, 'ember_nip-2':{peak:0.055},   // she nips a heel
+  'ember_sniff-1':{peak:0.495}, 'ember_sniff-2':{peak:0.565},   // she sniffs at a gap
+  'ember_scrabble-1':{peak:0.675}, 'ember_scrabble-2':{peak:0.815},   // she rummages inside it
+  'corvin_caw-1':{peak:0.155}, 'corvin_caw-2':{peak:0.175},   // Corvin's caw
+  'corvin_snip-1':{peak:0.025}, 'corvin_snip-2':{peak:0.025},   // he pecks through the twine
+  'bundle_drop-1':{peak:0.035}, 'bundle_drop-2':{peak:0.045},   // the bundle lands
+  'seachest_open-1':{peak:0.515}, 'seachest_open-2':{peak:0.445},   // Hesper's sea-chest
+  'potion_uncork-1':{peak:0.085}, 'potion_uncork-2':{peak:0.075},   // the cork
+  'potion_gulp-1':{peak:0.325}, 'potion_gulp-2':{peak:0.485},   // the swallows
+  'potion_refuse-1':{peak:0.015}, 'potion_refuse-2':{peak:0.015},   // nothing to drink, or no need
+  'boat_part-1':{peak:0.215}, 'boat_part-2':{peak:0.205},   // a part for the boat picked up
+  'boat_patch-1':{peak:1.835}, 'boat_patch-2':{peak:1.315},   // the night of patching (one file for the whole of it)
+  'nc_sluice_wheel-1':{peak:0.335}, 'nc_sluice_wheel-2':{peak:1.155},   // the sluice wheel and the gate under the quay
+  'nc_trap_shut-1':{peak:0.035}, 'nc_trap_shut-2':{peak:0.015},   // the trapdoor bangs shut
+  'nc_trap_open-1':{peak:0.025}, 'nc_trap_open-2':{peak:0.025},   // the bar burns through and it opens
+  // the lantern and the lighthouse, and Rowan's techniques (combat.js)
+  'rowan_interact-1':{peak:0.155}, 'rowan_interact-2':{peak:0.155},   // the small swish on every interact
+  'lantern_pickup-1':{peak:0.055}, 'lantern_pickup-2':{peak:0.205},   // lifting the lantern
+  'lantern_drop-1':{peak:0.225}, 'lantern_drop-2':{peak:0.215},   // setting it down
+  'lantern_shutter_close-1':{peak:0.045},   // the shutter
+  'lantern_shutter_open-1':{peak:0.025}, 'lantern_shutter_open-2':{peak:0.025},
+  'tower_door_dark-1':{peak:0.145}, 'tower_door_dark-2':{peak:0.125},   // the dark pushes him back from the lighthouse door
+  'tower_enter-1':{peak:0.035}, 'tower_enter-2':{peak:0.015},   // over the threshold
+  'lamp_placed-1':{peak:0.905}, 'lamp_placed-2':{peak:0.525},   // the lantern into the cradle and the moths pouring up
+  'rowan_doublejump-1':{peak:0.135}, 'rowan_doublejump-2':{peak:0.175},   // the second jump
+  'staff_lunge-1':{peak:0.025}, 'staff_lunge-2':{peak:0.015},   // Rolling Lunge
+  'staff_sweep-1':{peak:0.145}, 'staff_sweep-2':{peak:0.565},   // Dashing Sweep
+  'staff_whirl-1':{peak:0.545}, 'staff_whirl-2':{peak:0.475},   // Moth-Wing Spin
+  'staff_slam-1':{peak:0.015}, 'staff_slam-2':{peak:0.015},   // Skyfall Slam lands
+  'staff_plunge-1':{peak:0.275}, 'staff_plunge-2':{peak:0.275},   // Starfall Plunge lands
+  // keeper's oils and foraging (ofx), island and dungeon ambience
+  'oil_apply-1':{peak:0.335}, 'oil_apply-2':{peak:0.215},   // oiling the staff
+  'oil_catch-1':{peak:0.175}, 'oil_catch-2':{peak:0.425},   // the coat catches
+  'oil_end-1':{peak:0.195}, 'oil_end-2':{peak:0.115},   // the coat runs out
+  'oil_ignite-1':{peak:0.015}, 'oil_ignite-2':{peak:0.015}, 'oil_ignite-3':{peak:0.015},   // a monster catches fire
+  'oil_burn-1':{peak:0.125}, 'oil_burn-2':{peak:0.205}, 'oil_burn-3':{peak:0.285}, 'oil_burn-4':{peak:0.195},   // and keeps sizzling
+  'forage_pick-1':{peak:0.055}, 'forage_pick-2':{peak:0.105},   // a sprig of gorse
+  'kiln_scrape-1':{peak:0.895}, 'kiln_scrape-2':{peak:0.415},   // pitch scraped from the kiln
+  'owl_hoot-1':{peak:0.805}, 'owl_hoot-2':{peak:0.125},   // an owl in the old wood
+  'tree_creak-1':{peak:1.065}, 'tree_creak-2':{peak:1.455},   // a trunk creaking
+  'cave_lap-1':{peak:0.115}, 'cave_lap-2':{peak:0.305}, 'cave_lap-3':{peak:0.125},   // water lapping the cave rock
+  'uc_creak-1':{peak:0.855}, 'uc_creak-2':{peak:0.675},   // an Undercroft beam
+  'cave_vein_dry-1':{peak:0.655}, 'cave_vein_dry-2':{peak:0.765},   // a dry vein refuses
+  'cave_seal_seen-1':{peak:0.205}, 'cave_seal_seen-2':{peak:0.365},   // first sight of an ink seal
+  'brineling_splash-1':{peak:0.015}, 'brineling_splash-2':{peak:0.015},   // a crab knocked off the raft
+  'cave_page-1':{peak:0.245}, 'cave_page-2':{peak:0.505},   // a page of Hesper's log
+  // wind-ups (started with peakAt = the lead; where a take is loudest early its peak is listed at its end, so it finishes on the strike)
+  'nameless_lunge-1':{peak:0.085}, 'nameless_lunge-2':{peak:0.185},   // a Nameless lunges
+  'vigilant_sweep-1':{peak:0.025}, 'vigilant_sweep-2':{peak:0.035},   // a Vigilant sweeps
+  'crane_quill_wind-1':{peak:1.165}, 'crane_quill_wind-2':{peak:1.215},   // the quill drawn back
+  'crane_pages_wind-1':{peak:0.905}, 'crane_pages_wind-2':{peak:1.007},   // the pages gathering
+  'answer_sweep_wind-1':{peak:0.965}, 'answer_sweep_wind-2':{peak:1.055},   // the Answer winds up a sweep
+  'answer_grasp_wind-1':{peak:0.897}, 'answer_grasp_wind-2':{peak:0.817},   // ink gathering under the floor
+  'answer_pulse_wind-1':{peak:0.655}, 'answer_pulse_wind-2':{peak:0.825},   // a pulse gathering
+  // story one-shots
+  'tobias_hook-1':{peak:0.135}, 'tobias_hook-2':{peak:0.285},   // Tobias takes the boathook down
+  'tobias_hook_throw-1':{peak:0.035}, 'tobias_hook_throw-2':{peak:0.065},   // and hurls it
+  'tobias_wall-1':{peak:0.025}, 'tobias_wall-2':{peak:0.025},   // he hits the wall
+  'giant_deluge-1':{peak:0.125}, 'giant_deluge-2':{peak:0.015},   // the cistern comes down
+  'tower_door_barred-1':{peak:0.015}, 'tower_door_barred-2':{peak:0.135},   // the barred tower door
+  'cairn_stone_pick-1':{peak:0.065}, 'cairn_stone_pick-2':{peak:0.255},   // a beach stone lifted
+  'cairn_stone_set-1':{peak:0.025}, 'cairn_stone_set-2':{peak:0.015},   // set on the cairn
+  'tp_mirror_turn-1':{peak:0.445}, 'tp_mirror_turn-2':{peak:0.565},   // a temple mirror swings
+  'temper_strike-1':{peak:0.025},   // a hammer strike at the bench
+  'negative_dissolve-1':{peak:0.265}, 'negative_dissolve-2':{peak:0.025},   // a freed negative's ink evaporating
+  'halloran_murmur-1':{peak:0.395}, 'halloran_murmur-2':{peak:0.565}, 'halloran_murmur-3':{peak:0.245}   // Halloran's wordless speech
 };
 const sfxBuf={}, sfxGroups={};
 for(const stem in SFX_LIST){ const base=stem.replace(/-\d+$/,''); (sfxGroups[base]=sfxGroups[base]||[]).push(stem); }
@@ -850,7 +921,7 @@ const hasSfx=name=>!!pickSfx(name);
     peakAt (s): start far enough in that this variant's own `peak` lands peakAt seconds from now (overrides offset) */
 const sfxLog=[];   // last recordings played (test hook: G.audio.sfx.log)
 function playSfx(name,o={}){
-  const stem=pickSfx(name); if(!ctx||!stem)return null; const e=sfxBuf[stem];
+  const stem=(o.stem&&(sfxGroups[name]||[]).indexOf(o.stem)>=0&&sfxBuf[o.stem]&&sfxBuf[o.stem].buf)?o.stem:pickSfx(name); if(!ctx||!stem)return null; const e=sfxBuf[stem];
   const t=Math.max(ctx.currentTime,o.when||0), src=ctx.createBufferSource(), g=ctx.createGain();
   src.buffer=e.buf; src.playbackRate.value=(o.rate||1)*(1+(Math.random()-.5)*(o.vary==null?.08:o.vary));
   const offset=o.peakAt!=null?Math.max(0,((SFX_LIST[stem]||{}).peak||0)-o.peakAt):(o.offset||0);
@@ -861,6 +932,10 @@ function playSfx(name,o={}){
   sfxLog.push(stem); if(sfxLog.length>40)sfxLog.shift();
   return {src,gain:g,stem,offset};
 }
+/** a wind-up recording whose own peak lands `lead` s from now, whichever variant plays: one whose peak comes later than the lead
+    starts partway in (peakAt), one whose peak comes sooner starts late (when). -> handle, or null when there is no recording */
+function windSfx(name,lead,o){ const stem=pickSfx(name); if(!ctx||!stem)return null; const pk=(SFX_LIST[stem]||{}).peak||0;
+  return playSfx(name,Object.assign({vary:.03},o,{stem,peakAt:lead,when:ctx.currentTime+Math.max(0,lead-pk)})); }
 function fadeSfx(h,at,tau){ if(!h||!ctx)return; const t=Math.max(ctx.currentTime,at); try{ h.gain.gain.cancelScheduledValues(t); h.gain.gain.setTargetAtTime(0,t,tau); h.src.stop(t+tau*6); }catch(_){} }
 fetchSfx();
 
@@ -895,6 +970,7 @@ function updateCreatureLoops(mode){
 /* Rowan's own sounds: the recording `name` if one is loaded, else the synth noise in fb(). He is the listener, so they go straight
    to the sfx bus (the hits, played at the hit, are in the 'strike' handler). Footsteps: sfx/step_<surface>, gain from the synth's
    level (g .12 = 1), a wider pitch spread so repeats differ. */
+const INTERACT_GAIN=.4;
 const rfx=(name,fb,o)=>{ if(!playSfx(name,Object.assign({dest:sfxBus},o)))fb(); };
 const footstep=(t,surf,g)=>rfx('step_'+surf,()=>S.step(t,surf,g),{gain:U.clamp(g/.12,.4,2.5),vary:.14});
 let lastState='idle', wasGround=true, fallV=0, stepDist=0, lastPos=null, charging=false, footEvents=false;
@@ -915,7 +991,7 @@ function updatePlayerSounds(dt){
     if(st==='roll')rfx('rowan_roll',()=>S.whoosh(t,{f0:300,f1:1200,dur:.32,g:.22}));
     if(st==='jump')rfx('rowan_jump',()=>S.whoosh(t,{f0:500,f1:1500,dur:.18,g:.1}));
     if(st==='glide')rfx('rowan_glide',()=>{ S.whoosh(t,{f0:200,f1:900,dur:.35,g:.3}); S.thud(t,{g:.12,f0:160,f1:80,dur:.08}); });
-    if(st==='interact')S.whoosh(t,{f0:800,f1:1600,dur:.15,g:.05});
+    if(st==='interact')rfx('rowan_interact',()=>S.whoosh(t,{f0:800,f1:1600,dur:.15,g:.05}),{gain:INTERACT_GAIN,vary:.08});   // quiet: under the clank or the voice it goes with
     lastState=st;
   }
   // landing
@@ -1035,7 +1111,7 @@ function updateMonsterSounds(){
 }
 
 /* ---------- event sounds ---------- */
-let lastObjective='', hollowDeathT=-9;
+let lastObjective='', hollowDeathT=-9, halMurmur=null;
 function wire(){
   G.on('player:attack',e=>{ if(!ctx)return; const t=ctx.currentTime;
     if(e&&e.shove){ rfx('staff_shove',()=>S.whoosh(t,{f0:300,f1:800,dur:.18,g:.12})); return; }
@@ -1057,16 +1133,21 @@ function wire(){
   G.on('player:dead',()=>{ if(!ctx)return; const t=ctx.currentTime; S.rumble(t,{g:.5,dur:3,f0:55,f1:30}); S.chime(t+.4,[65,64,60,57],{g:.09,step:.5,decay:2.4,dest:synthBus}); });
   // respawn: the leitmotif's head D–E–F rising to A, on the beat grid
   G.on('player:respawn',()=>{ if(!ctx)return; const t=onGrid(ctx.currentTime,PULSE); S.chime(t,[62,64,65,69,74],{g:.08,step:PULSE*.5,decay:1.6,dest:synthBus}); });
-  G.on('lantern:pickup',()=>{ if(!ctx)return; const t=ctx.currentTime; S.clank(t,{f:620,g:.1}); S.chime(t+.08,[74,81,86],{g:.07,step:.07}); });
-  G.on('lantern:drop',()=>{ if(!ctx)return; S.clank(ctx.currentTime,{f:420,g:.12}); });
-  G.on('lantern:shutter',e=>{ if(!ctx)return; const t=ctx.currentTime; S.clank(t,{f:e&&e.shut?360:500,g:.1}); });
-  G.on('door:blocked',()=>{ if(!ctx)return; const t=ctx.currentTime; S.rumble(t,{g:.28,dur:1.1,f0:50,f1:36,lp:200}); S.hiss(t,{dur:.8,f0:1600,f1:300,g:.08}); });
-  G.on('tower:enter',()=>{ if(!ctx)return; revBase=.55; revSend.gain.setTargetAtTime(.55,ctx.currentTime,.3); S.thud(ctx.currentTime,{g:.25,f0:90,f1:50,dur:.3}); });
+  // the lantern: recordings (sfx/lantern_*) for the handle and the shutter, at the lantern where it has a place; the pickup's chime stays synth
+  const lanternAt=(e,dy)=>{ const p=V3(e&&e.pos); if(p)p.y+=dy; return p; };
+  G.on('lantern:pickup',e=>{ if(!ctx)return; const t=ctx.currentTime, p=lanternAt(e,1);
+    if(!playSfx('lantern_pickup',{pos:p,dest:p?null:sfxBus,ref:4,gain:1,vary:.06}))S.clank(t,{f:620,g:.1}); S.chime(t+.08,[74,81,86],{g:.07,step:.07}); });
+  G.on('lantern:drop',e=>{ if(!ctx)return; const p=lanternAt(e,.4); if(!playSfx('lantern_drop',{pos:p,dest:p?null:sfxBus,ref:4,gain:1,vary:.06}))S.clank(ctx.currentTime,{f:420,g:.12}); });
+  G.on('lantern:shutter',e=>{ if(!ctx)return; const t=ctx.currentTime, shut=!!(e&&e.shut); rfx(shut?'lantern_shutter_close':'lantern_shutter_open',()=>S.clank(t,{f:shut?360:500,g:.1}),{gain:1,vary:.06}); });
+  // the dark in the tower door pushing him back (lighthouse.js: at most once a second)
+  G.on('door:blocked',()=>{ if(!ctx)return; const t=ctx.currentTime; rfx('tower_door_dark',()=>{ S.rumble(t,{g:.28,dur:1.1,f0:50,f1:36,lp:200}); S.hiss(t,{dur:.8,f0:1600,f1:300,g:.08}); },{gain:1,vary:.04}); });
+  G.on('tower:enter',()=>{ if(!ctx)return; revBase=.55; revSend.gain.setTargetAtTime(.55,ctx.currentTime,.3); const t=ctx.currentTime; rfx('tower_enter',()=>S.thud(t,{g:.25,f0:90,f1:50,dur:.3}),{gain:1,vary:.05}); });
   G.on('tower:exit',()=>{ if(!ctx)return; revBase=.22; revSend.gain.setTargetAtTime(.22,ctx.currentTime,.5); });
   // staff: the full leitmotif D E F E C on bells, quick, then sparkle — lands on the next pulse
   G.on('staff:pickup',()=>{ if(!ctx)return; const t=onGrid(ctx.currentTime,PULSE);
     phrase('musicBox',synthBus,t,MOTIF,{tr:12,g:.15,unit:PULSE*.5}); S.chime(t+PULSE*3,[69,74,81],{g:.06,step:.05,decay:2,dest:synthBus}); S.sparkle(t+PULSE*2.5,{g:.06}); });
-  G.on('lamp:placed',()=>{ if(!ctx)return; const t=ctx.currentTime; S.clank(t,{f:700,g:.1}); S.hiss(t+.3,{dur:4,f0:600,f1:4000,g:.08}); });
+  // the lantern into the lamp's cradle and the moths pouring up: one recording (sfx/lamp_placed) for the clank and the rush
+  G.on('lamp:placed',()=>{ if(!ctx)return; const t=ctx.currentTime; rfx('lamp_placed',()=>{ S.clank(t,{f:700,g:.1}); S.hiss(t+.3,{dur:4,f0:600,f1:4000,g:.08}); },{gain:1,vary:.03}); });
   // lamp cured: D-major choir + bells, then the leitmotif in D major (D E F# E A), broad, on the bar grid;
   // the recording dips under it and comes back fuller and warmer (MIX.cured)
   G.on('lamp:cured',()=>{ if(!ctx)return; const t=onGrid(ctx.currentTime,BEAT); curedFlag=true; recDip(t,.35,4);
@@ -1088,13 +1169,19 @@ function wire(){
     recDip(t,.5,5); S.bell(t,62,{g:.3,decay:7,dest:synthBus}); I.choir(synthBus,t,[62,66,69,74,78],7,.06);
     phrase('musicBox',synthBus,t+BEAT,HOOK.map(([m,p,l])=>[m,p-4,l]),{g:.13,major:true}); });
   G.on('negative:freed',e=>{ if(!ctx)return; const t=ctx.currentTime; const out=e&&e.pos?at(new THREE.Vector3(e.pos.x,e.pos.y+1,e.pos.z),6):sfxBus;
-    S.dissolve(t,{dest:out,dur:1,g:.15});
+    // its ink evaporating (sfx/negative_dissolve), then the reward sting
+    if(!playSfx('negative_dissolve',{pos:e&&e.pos?new THREE.Vector3(e.pos.x,e.pos.y+1,e.pos.z):null,dest:e&&e.pos?null:sfxBus,ref:6,gain:1,vary:.04}))S.dissolve(t,{dest:out,dur:1,g:.15});
     if(!playSfx('reward_sting',{pos:e&&e.pos?new THREE.Vector3(e.pos.x,e.pos.y+1,e.pos.z):null,dest:e&&e.pos?null:sfxBus,ref:6,gain:.75,when:t+.5}))S.chime(t+.6,[74,78,81],{dest:out,g:.08,step:.1}); });
   G.on('chest:open',e=>{ if(!ctx)return; playSfx('reward_sting',{pos:e&&e.pos?new THREE.Vector3(e.pos.x,e.pos.y+.6,e.pos.z):null,dest:e&&e.pos?null:sfxBus,ref:5,gain:.8}); });
   G.on('pickup',e=>{ if(!ctx)return; const t=ctx.currentTime; if(e&&e.kind==='mushroom'){S.chime(t,[69,74,78],{g:.07,step:.05,decay:1});} else { S.chime(t,[81,86],{g:.09,step:.05,decay:.8}); S.sparkle(t,{g:.05}); } });
-  G.on('talk',e=>{ if(!ctx)return; const h=G.creatures&&G.creatures.halloran; const p=h&&(h.pos||(h.g&&h.g.position));
-    const out=p?at(new THREE.Vector3(p.x,p.y+1.6,p.z),5):sfxBus; const n=Math.min(14,Math.max(4,Math.round(((e&&e.line)||'').length/9)));
-    S.voice(ctx.currentTime+.05,n,{dest:out,f:92,g:.1}); });
+  // Halloran's wordless babble for each line (sfx/halloran_murmur, ~2 s takes): a new line cuts the last one's murmur short, and a
+  // short line fades its murmur out about when the synth babble for that line would end (n syllables x ~.19 s)
+  G.on('talk',e=>{ if(!ctx)return; const h=G.creatures&&G.creatures.halloran; const p=h&&(h.pos||(h.g&&h.g.position)), hp=p?new THREE.Vector3(p.x,p.y+1.6,p.z):null;
+    const n=Math.min(14,Math.max(4,Math.round(((e&&e.line)||'').length/9))), t=ctx.currentTime;
+    if(halMurmur){ fadeSfx(halMurmur,t,.06); halMurmur=null; }
+    const hm=playSfx('halloran_murmur',{pos:hp,dest:hp?null:sfxBus,ref:5,gain:1,vary:.06,when:t+.05});
+    if(hm){ halMurmur=hm; const len=n*.19+.15, rest=hm.src.buffer.duration-hm.offset; if(len<rest-.2)fadeSfx(hm,t+.05+len,.12); return; }
+    S.voice(t+.05,n,{dest:hp?at(hp,5):sfxBus,f:92,g:.1}); });
   G.on('mode',e=>{ if(!ctx)return; const t=ctx.currentTime;
     const paused=e.mode==='paused';
     duck.gain.setTargetAtTime(paused?.45:1,t,.15); masterLP.frequency.setTargetAtTime(paused?900:20000,t,.15);
@@ -1116,7 +1203,7 @@ function wire(){
    ===================================================================== */
 const CAVE_SFX=['cave_enter','cave_exit','cave_drip','cave_boom','cave_vein_light','cave_seal_crackle','cave_seal_open',
   'cave_raft_creak','cave_raft_knock','cave_crate_knock','cave_gust_warn','cave_gust_burst','cave_jar_capture','cave_jar_release',
-  'cave_page','cave_wound','brineling_chitter','brineling_scuttle','brineling_snap','brineling_hurt','brineling_death',
+  'cave_page','cave_wound','cave_lap','cave_vein_dry','cave_seal_seen','brineling_splash','brineling_chitter','brineling_scuttle','brineling_snap','brineling_hurt','brineling_death',
   'undertow_creak','undertow_hiss','undertow_lash','undertow_surge','undertow_grab','undertow_hurt','undertow_death'];
 // cave_gust_warn: put its {peak} at the burst moment; it is started with peakAt = the gust's lead time
 let caveVerb, caveSend, caveAmbSend, caveMusSend, caveCoreSend, caveBus;
@@ -1235,6 +1322,10 @@ const CS={
     S.thud(t,{dest:out,g:.3,f0:200,f1:70,dur:.12});
     const b=filt('lowpass',900,1,envGain(out,t+.08,.02,.25,.1,.8)); b.frequency.setValueAtTime(900,t+.08); b.frequency.exponentialRampToValueAtTime(200,t+1); noise(t+.08,1,b,true);
     for(let i=0;i<8;i++)CS.bubble(t+.1+Math.random()*.8,out,.04,rnd(150,400)); },
+  // a vein run dry, a seal first seen, a brineling knocked off the raft (each the fallback for its recording)
+  veinDry(t,out){ S.thud(t,{dest:out,g:.12,f0:140,f1:80,dur:.12}); S.hiss(t+.05,{dest:out,dur:.35,f0:1800,f1:400,g:.05,Q:1.2}); },
+  sealSeen(t,out){ S.rumble(t,{dest:out,g:.15,dur:1.6,f0:44,f1:38,lp:160}); S.hiss(t+.3,{dest:out,dur:.9,f0:300,f1:700,g:.04}); },
+  splash(t,out){ CS.slap(t,out,.2); for(let i=0;i<6;i++)CS.bubble(t+.05+i*.05,out,.05,rnd(140,380)); },
   nibble(t,out){ for(let i=0;i<3;i++){ const tt=t+i*.035; noise(tt,.012,filt('bandpass',rnd(1800,3200),2,envGain(out,tt,.001,.06,0,.012))); } },
   // the Undertow
   rope(t,out,g){ CS.creak(t,out,{f:rnd(42,62),bp:rnd(260,380),dur:rnd(1.1,2),g:g||.1,rate:rnd(9,18)}); },
@@ -1301,7 +1392,7 @@ function updateCave(_dt,mode){
   if((cv.boomT-=dt)<=0){ cv.boomT=rnd(8,15); const a=Math.random()*6.283;
     cfx('cave_boom',new THREE.Vector3(P.x+Math.cos(a)*30,P.y-3,P.z+Math.sin(a)*30),'boom',{ref:14}); cv.surge=1; }
   if((cv.lapT-=dt)<=0){ cv.lapT=rnd(.5,1.6)/(.5+cv.near); const a=Math.random()*6.283, wy=G.cave.waterWorld?G.cave.waterWorld():cv.oy+cv.water;
-    CS.slap(t,at(new THREE.Vector3(P.x+Math.cos(a)*rnd(2,6),wy,P.z+Math.sin(a)*rnd(2,6)),3),.015+.05*cv.near); }
+    const lg=.015+.05*cv.near; cfx('cave_lap',new THREE.Vector3(P.x+Math.cos(a)*rnd(2,6),wy,P.z+Math.sin(a)*rnd(2,6)),'slap',{ref:3,arg:lg,sfx:{gain:lg/.065,vary:.08}}); }   // level as the synth's: full at the waterline
   if(rushK>.1&&(cv.bubT-=dt)<=0){ cv.bubT=rnd(.08,.5)/rushK; CS.bubble(t,at(new THREE.Vector3(P.x+rnd(-6,6),P.y-1,P.z+rnd(-6,6)),3),.02+.03*rushK*(1+cv.hiW)); }
   // floating crates in the stair room knock softly against each other
   if(cv.room==='stair'&&(cv.crateT-=dt)<=0){ cv.crateT=rnd(1.8,4.5); let c=anchor('stair','crates'); if(Array.isArray(c))c=c[(Math.random()*c.length)|0];
@@ -1376,11 +1467,11 @@ function wireCave(){
   G.on('cave:room',e=>{ if(e&&e.id)cv.evtRoom=e.id; });
   // veins: cave_puzzles emits cave:lit {room, restored} (restored = loaded from a save: silent) and cave:veinDry {room}
   G.on('cave:lit',e=>{ if(!ctx||(e&&e.restored))return; cfx('cave_vein_light',V3(e&&e.pos)||veinPos(e&&e.room)||pNear(1.4),'vein',{ref:7}); });
-  G.on('cave:veinDry',e=>{ if(!ctx)return; const o=at(veinPos(e&&e.room)||pNear(1.4),4), t=now(); S.thud(t,{dest:o,g:.12,f0:140,f1:80,dur:.12}); S.hiss(t+.05,{dest:o,dur:.35,f0:1800,f1:400,g:.05,Q:1.2}); });
+  G.on('cave:veinDry',e=>{ if(!ctx)return; cfx('cave_vein_dry',veinPos(e&&e.room)||pNear(1.4),'veinDry',{ref:4}); });
   // seals: cave:seal {id, state:'feed'|'stall'|'stop'|'seen'}; feed repeats while moths are feeding
   G.on('cave:seal',e=>{ if(!ctx)return; const id=(e&&(e.id||e.room))||'seal', st=e&&e.state, F=cv.feeds.get(id);
     if(st==='stop'){ cv.feeds.delete(id); return; }
-    if(st==='seen'){ const o=at(sealPos(e),6), t=now(); S.rumble(t,{dest:o,g:.15,dur:1.6,f0:44,f1:38,lp:160}); S.hiss(t+.3,{dest:o,dur:.9,f0:300,f1:700,g:.04}); return; }
+    if(st==='seen'){ cfx('cave_seal_seen',sealPos(e),'sealSeen',{ref:6}); return; }
     // 'feed' fires once when feeding starts and lasts until 'stop' / cave:sealOpen (60 s safety); 'stall' thins it for a few s
     if(st==='stall'){ if(F)F.thin=now()+3; return; }
     const dur=(e&&e.dur)||60; if(F)F.until=Math.max(F.until,now()+dur); else { cv.feeds.set(id,{pos:sealPos(e),until:now()+dur,thin:0}); cv.log.push('cave_seal_crackle'); } });
@@ -1393,7 +1484,7 @@ function wireCave(){
   G.on('brineling:board',e=>{ if(!ctx)return; const p=V3(e&&e.pos)||raftPos(), o=at(p,4), t=now(); for(let i=0;i<4;i++)CS.scuttle(t+i*.05,o,.05); CS.knock(t+.12,o,{g:.07,f:190}); });
   // raft raiders: claws on the edge (a slap of water, chitter, the planks knock), knocked off (a heavy splash), a moth dragged under (a bubble)
   G.on('brineling:grip',e=>{ if(!ctx)return; const p=V3(e&&e.pos)||raftPos(), o=at(p,4), t=now(); CS.slap(t,o,.12); CS.chitter(t+.15,o,.07); CS.knock(t+.3,o,{g:.06,f:170}); CS.chitter(t+.8,o,.06); CS.slap(t+.9,o,.06); });
-  G.on('brineling:splash',e=>{ if(!ctx)return; const p=V3(e&&e.pos)||raftPos(), o=at(p,4), t=now(); CS.slap(t,o,.2); for(let i=0;i<6;i++)CS.bubble(t+.05+i*.05,o,.05,rnd(140,380)); });
+  G.on('brineling:splash',e=>{ if(!ctx)return; cfx('brineling_splash',V3(e&&e.pos)||raftPos(),'splash',{ref:4}); });
   G.on('moths:lost',e=>{ if(!ctx||!(e&&e.snatch))return; const p=V3(e.pos)||raftPos(), o=at(p,4); CS.bubble(now()+.3,o,.05,rnd(300,600)); });
   // gusts: cave:gust {pos, phase:'telegraph', lead} then {phase:'burst'} per vent; no phase = both, burst after lead
   G.on('cave:gust',e=>{ if(!ctx)return; const pos=V3(e&&e.pos)||pNear(0), ph=(e&&e.phase)||'';
@@ -1434,7 +1525,7 @@ const caveAPI={ get active(){return cv.inside;}, get mix(){return +cv.k.toFixed(
   sfxNames:CAVE_SFX, synth:CS,
   /** play any cave sound by its reserved name (recorded if present, synth otherwise) */
   play(name,pos){ const map={cave_enter:'enter',cave_drip:'drip',cave_boom:'boom',cave_vein_light:'vein',cave_seal_open:'sealOpen',cave_raft_creak:'creak',cave_raft_knock:'knock',cave_crate_knock:'knock',
-      cave_gust_burst:'gustBurst',cave_jar_capture:'jarCapture',cave_jar_release:'jarRelease',cave_page:'page',cave_wound:'wound',brineling_chitter:'chitter',brineling_scuttle:'scuttle',
+      cave_gust_burst:'gustBurst',cave_jar_capture:'jarCapture',cave_jar_release:'jarRelease',cave_page:'page',cave_wound:'wound',cave_lap:'slap',cave_vein_dry:'veinDry',cave_seal_seen:'sealSeen',brineling_splash:'splash',brineling_chitter:'chitter',brineling_scuttle:'scuttle',
       brineling_snap:'snap',brineling_hurt:'squeal',brineling_death:'brineDeath',undertow_creak:'rope',undertow_hiss:'uHiss',undertow_lash:'lash',undertow_surge:'surge',undertow_grab:'grab',undertow_hurt:'uHurt',undertow_death:'uDeath'};
     return map[name]?!!cfx(name,V3(pos),map[name]):false; },
   /** moth crackle on a seal for `dur` s (same as emitting cave:seal) */
@@ -1450,7 +1541,8 @@ const caveAPI={ get active(){return cv.inside;}, get mix(){return +cv.k.toFixed(
    nameless_grab, glass_raise) and falls back to the synth version below.
    ===================================================================== */
 const UC_SFX=['crane_recite','crane_quill','crane_pages','crane_split','crane_death','nameless_grab','glass_raise',
-  'uc_drip','uc_enter','uc_ledger','uc_hit','uc_resolve','nameless_murmur','nameless_hurt','nameless_death'];
+  'uc_drip','uc_enter','uc_ledger','uc_hit','uc_resolve','nameless_murmur','nameless_hurt','nameless_death','uc_creak','nameless_lunge',
+  'crane_quill_wind','crane_pages_wind'];
 const uc={k:0,inside:false,evtInside:false,room:null,lit:false,boss:false,dripT:1,creakT:6,murT:0,log:[]};
 const ubed={};
 const MILL_NEAR=.16, MILL_FAR=.012, MILL_SHIMMER=.1;   // the mill-race: level beside the wheel, level everywhere else, shimmer depth (each of two slow LFOs)
@@ -1492,6 +1584,10 @@ const US={
   split(t,out){ US.pages(t,out); I.choir(out,t,[50,53,56,61],2.8,.05); S.rumble(t,{dest:out,g:.25,dur:1.6,f0:60,f1:40}); },
   death(t,out){ I.choir(out,t,[62,57,53,50],4.5,.06); S.dissolve(t+.4,{dest:out,dur:3.2,g:.2}); for(let i=0;i<5;i++)US.pages(t+i*.5,out); S.bell(t+3.6,50,{dest:out,g:.12,decay:4}); },
   grab(t,out){ S.moan(t,{dest:out,f:150,dur:1.1,g:.11}); const b=filt('bandpass',700,1.2,envGain(out,t,.6,.06,.2,.3)); noise(t,1.2,b); },   // a breathy rising moan + cloth
+  nLunge(t,out){ S.whoosh(t,{dest:out,f0:300,f1:1400,dur:.35,g:.18}); },
+  // the Tithe-Keeper's wind-ups (the fallback for crane_quill_wind / crane_pages_wind): o.lead = s until the strike
+  qWind(t,out,o){ S.hiss(t,{dest:out,dur:o.lead||1,f0:1200,f1:4200,g:.08,Q:3}); },
+  pWind(t,out,o){ const L=o.lead||1; for(let i=0;i<10;i++){ const tt=t+L*i/10; noise(tt,.03,filt('bandpass',rnd(1800,4000),1.5,envGain(out,tt,.002,.03+.06*i/10,0,.03))); } },
   murmur(t,out){ S.voice(t,3+(Math.random()*3|0),{dest:out,f:120,g:.035}); },
   nHurt(t,out){ for(let i=0;i<3;i++){ const tt=t+i*.03; noise(tt,.04,filt('bandpass',rnd(1200,2600),2,envGain(out,tt,.002,.12,0,.05))); } S.moan(t+.05,{dest:out,f:200,dur:.5,g:.07}); },
   nDeath(t,out){ S.dissolve(t,{dest:out,dur:1.4,g:.16}); S.moan(t,{dest:out,f:170,dur:1.6,g:.08}); },
@@ -1502,7 +1598,8 @@ const US={
   resolve(t,out){ S.chime(t,[62,66,69,74,78],{dest:out,g:.06,step:.12,decay:2.6}); I.choir(out,t+.3,[50,54,57,62],5,.04); }
 };
 const UC_SYN={crane_recite:'recite',crane_quill:'quill',crane_pages:'pages',crane_split:'split',crane_death:'death',nameless_grab:'grab',glass_raise:'glass',
-  uc_drip:'drip',uc_enter:'enter',uc_ledger:'ledger',uc_hit:'hit',uc_resolve:'resolve',nameless_murmur:'murmur',nameless_hurt:'nHurt',nameless_death:'nDeath'};
+  uc_drip:'drip',uc_enter:'enter',uc_ledger:'ledger',uc_hit:'hit',uc_resolve:'resolve',nameless_murmur:'murmur',nameless_hurt:'nHurt',nameless_death:'nDeath',
+  uc_creak:'creak',nameless_lunge:'nLunge',crane_quill_wind:'qWind',crane_pages_wind:'pWind'};
 /** play an Undercroft sound: the recorded file `name` if loaded, else the synth fallback */
 function ufx(name,pos,o={}){
   if(!ctx)return null; uc.log.push(name); if(uc.log.length>60)uc.log.shift();
@@ -1536,7 +1633,7 @@ function updateUndercroft(_dt,mode){
   const t=ctx.currentTime;
   if((uc.dripT-=dt)<=0){ uc.dripT=rnd(.5,2.2); const a=Math.random()*6.283, r=rnd(1.5,9);
     ufx('uc_drip',new THREE.Vector3(P.x+Math.cos(a)*r,P.y+rnd(1.6,3.2),P.z+Math.sin(a)*r),{ref:3}); }
-  if((uc.creakT-=dt)<=0){ uc.creakT=rnd(9,18); const a=Math.random()*6.283; US.creak(t,at(new THREE.Vector3(P.x+Math.cos(a)*8,P.y+3,P.z+Math.sin(a)*8),6)); }
+  if((uc.creakT-=dt)<=0){ uc.creakT=rnd(9,18); const a=Math.random()*6.283; ufx('uc_creak',new THREE.Vector3(P.x+Math.cos(a)*8,P.y+3,P.z+Math.sin(a)*8),{ref:6,sfx:{vary:.06}}); }
 }
 /* the Nameless: a sad breathy moan on the wind-up (the telegraph), paper-and-cloth on a hit, a sigh as they go */
 const nmon=new WeakMap();
@@ -1546,7 +1643,7 @@ function namelessSnd(m){
   const pos=new THREE.Vector3(m.pos.x,m.pos.y+1.5,m.pos.z);
   if(m.dying){ if(!M.dead){ M.dead=true; ufx('nameless_death',pos); } return; }
   if(m.lastHit!=null&&m.lastHit!==M.hit){ M.hit=m.lastHit; ufx('nameless_hurt',pos); }
-  if(m.state!==M.s){ if(m.state==='windup')ufx('nameless_grab',pos,{ref:6}); else if(m.state==='attack')S.whoosh(ctx.currentTime,{dest:at(pos,4),f0:300,f1:1400,dur:.35,g:.18}); M.s=m.state; }
+  if(m.state!==M.s){ if(m.state==='windup')ufx('nameless_grab',pos,{ref:6}); else if(m.state==='attack')ufx('nameless_lunge',pos,{ref:4,sfx:{vary:.06}}); M.s=m.state; }
   if(d<14&&(m.state==='chase'||m.state==='idle')){ M.mur-=1/30; if(M.mur<=0){ M.mur=rnd(5,11); ufx('nameless_murmur',pos,{ref:4}); } }
 }
 function wireUndercroft(){
@@ -1555,8 +1652,9 @@ function wireUndercroft(){
   G.on('undercroft:bossStart',()=>{ uc.boss=true; });
   G.on('undercroft:bossReset',()=>{ uc.boss=false; });
   G.on('undercroft:bossTelegraph',e=>{ if(!ctx||!e)return; const p=e.pos?new THREE.Vector3(e.pos.x,e.pos.y+2,e.pos.z):null;
-    if(e.kind==='quill')S.hiss(ctx.currentTime,{dest:p?at(p,6):sfxBus,dur:e.lead||1,f0:1200,f1:4200,g:.08,Q:3});
-    else if(e.kind==='pages')for(let i=0;i<10;i++){ const tt=ctx.currentTime+(e.lead||1)*i/10; noise(tt,.03,filt('bandpass',rnd(1800,4000),1.5,envGain(p?at(p,6):sfxBus,tt,.002,.03+.06*i/10,0,.03))); }
+    // the quill and page wind-ups: a recording whose peak lands on the strike (windSfx), else the synth build
+    if(e.kind==='quill'||e.kind==='pages'){ const L=e.lead||1, name=e.kind==='quill'?'crane_quill_wind':'crane_pages_wind';
+      if(windSfx(name,L,{pos:p,ref:6})){ uc.log.push(name); if(uc.log.length>60)uc.log.shift(); } else ufx(name,p,{ref:6,arg:{lead:L}}); }
     else if(e.kind==='ledger')ufx('uc_ledger',p,{ref:8}); });
   G.on('undercroft:bossHit',e=>{ if(ctx)ufx('uc_hit',null); });
   G.on('undercroft:bossDead',e=>{ uc.boss=false; if(!ctx||(e&&e.restored))return; ufx('uc_resolve',null); });
@@ -1578,7 +1676,8 @@ const ucAPI={ get active(){return uc.inside;}, get mix(){return +uc.k.toFixed(3)
    seam_close, lens_beam) and falls back to the synth version below.
    ===================================================================== */
 const TP_SFX=['answer_rise','answer_hands','answer_glare','vigilant_hiss','vigilant_burn','seam_close','lens_beam',
-  'tp_enter','tp_drip','tp_bell','tp_hit','tp_resolve','vigilant_windup','vigilant_glance','vigilant_hurt','vigilant_death'];
+  'tp_enter','tp_drip','tp_bell','tp_hit','tp_resolve','vigilant_windup','vigilant_glance','vigilant_hurt','vigilant_death','vigilant_sweep',
+  'answer_sweep_wind','answer_grasp_wind','answer_pulse_wind'];
 const tp={k:0,inside:false,evtInside:false,room:null,lit:false,boss:false,dripT:2,bellT:14,log:[],beam:null};
 const tbed={};
 const TP_O=new THREE.Vector3(-800,60,0);
@@ -1608,6 +1707,11 @@ const TS={
   vWind(t,out){ S.hiss(t,{dest:out,dur:.8,f0:500,f1:3000,g:.09,Q:2}); noise(t,.8,filt('bandpass',900,1.2,envGain(out,t,.6,.05,.1,.2))); },   // sleeves rising
   glance(t,out){ S.clank(t,{dest:out,f:880,g:.06}); noise(t,.05,filt('highpass',3000,.7,envGain(out,t,.001,.08,0,.05))); },
   burn(t,out){ S.hiss(t,{dest:out,dur:1.1,f0:4000,f1:900,g:.16,Q:.9}); for(let i=0;i<8;i++){ const tt=t+Math.random()*.8; noise(tt,.03,filt('bandpass',rnd(2000,5000),3,envGain(out,tt,.001,.1,0,.03))); } },
+  vSweep(t,out){ S.whoosh(t,{dest:out,f0:250,f1:1200,dur:.35,g:.2}); },
+  // the Answer's wind-ups (the fallback for answer_*_wind): o.lead = s until the strike
+  sWind(t,out,o){ S.hiss(t,{dest:out,dur:o.lead||1,f0:400,f1:2200,g:.08,Q:2}); },
+  gWind(t,out,o){ const L=o.lead||1; noise(t,L,filt('lowpass',300,1,envGain(out,t,L*.8,.12,0,.2)),true); },
+  puWind(t,out,o){ S.rumble(t,{dest:out,g:.2,dur:o.lead||.8,f0:40,f1:80}); },
   vHurt(t,out){ S.moan(t,{dest:out,f:180,dur:.5,g:.08}); noise(t,.06,filt('bandpass',1600,1.5,envGain(out,t,.002,.1,0,.06))); },
   vDeath(t,out){ S.dissolve(t,{dest:out,dur:1.6,g:.15}); I.choir(out,t,[50,45],1.8,.02); },
   rise(t,out){ S.rumble(t,{dest:out,g:.5,dur:3,f0:55,f1:30,lp:300}); I.choir(out,t+.3,[38,45,51,56],4,.06); S.hiss(t,{dest:out,dur:2.5,f0:300,f1:2600,g:.08,Q:.8}); },
@@ -1619,7 +1723,8 @@ const TS={
   beam(t,out,o={}){ if(o.on===false)return; S.chime(t,[93],{dest:out,g:.02,decay:.4}); }
 };
 const TP_SYN={answer_rise:'rise',answer_hands:'hands',answer_glare:'glare',vigilant_hiss:'hiss',vigilant_burn:'burn',seam_close:'close',lens_beam:'beam',
-  tp_enter:'enter',tp_drip:'drip',tp_bell:'bell',tp_hit:'hit',tp_resolve:'resolve',vigilant_windup:'vWind',vigilant_glance:'glance',vigilant_hurt:'vHurt',vigilant_death:'vDeath'};
+  tp_enter:'enter',tp_drip:'drip',tp_bell:'bell',tp_hit:'hit',tp_resolve:'resolve',vigilant_windup:'vWind',vigilant_glance:'glance',vigilant_hurt:'vHurt',vigilant_death:'vDeath',
+  vigilant_sweep:'vSweep',answer_sweep_wind:'sWind',answer_grasp_wind:'gWind',answer_pulse_wind:'puWind'};
 /** play a Vigil sound: the recorded file `name` if loaded, else the synth fallback */
 function tfx(name,pos,o={}){
   if(!ctx)return null; tp.log.push(name); if(tp.log.length>60)tp.log.shift();
@@ -1666,7 +1771,7 @@ function vigilantSnd(m){
   if(m.lastHit!=null&&m.lastHit!==M.hit){ M.hit=m.lastHit; tfx('vigilant_hurt',pos); }
   if(m.lastGlance!=null&&m.lastGlance!==M.glance){ M.glance=m.lastGlance; tfx('vigilant_glance',pos); }
   if(m.hunting&&!M.hunt)tfx('vigilant_hiss',pos,{ref:7}); M.hunt=m.hunting;
-  if(m.state!==M.s){ if(m.state==='windup')tfx('vigilant_windup',pos,{ref:6}); else if(m.state==='attack')S.whoosh(ctx.currentTime,{dest:at(pos,4),f0:250,f1:1200,dur:.35,g:.2}); M.s=m.state; }
+  if(m.state!==M.s){ if(m.state==='windup')tfx('vigilant_windup',pos,{ref:6}); else if(m.state==='attack')tfx('vigilant_sweep',pos,{ref:4,sfx:{vary:.06}}); M.s=m.state; }
 }
 function wireTemple(){
   G.on('temple:enter',()=>{ tp.evtInside=true; requestCave(); if(ctx)tfx('tp_enter',null); });
@@ -1674,9 +1779,10 @@ function wireTemple(){
   G.on('temple:bossStart',()=>{ tp.boss=true; });
   G.on('temple:bossReset',()=>{ tp.boss=false; });
   G.on('temple:bossTelegraph',e=>{ if(!ctx||!e)return; const p=e.pos?new THREE.Vector3(e.pos.x,e.pos.y+1,e.pos.z):null;
-    if(e.kind==='sweep')S.hiss(ctx.currentTime,{dest:p?at(p,8):sfxBus,dur:e.lead||1,f0:400,f1:2200,g:.08,Q:2});
-    else if(e.kind==='grasp'||e.kind==='rise'||e.kind==='slam')noise(ctx.currentTime,e.lead||1,filt('lowpass',300,1,envGain(p?at(p,6):sfxBus,ctx.currentTime,(e.lead||1)*.8,.12,0,.2)),true);
-    else if(e.kind==='pulse')S.rumble(ctx.currentTime,{dest:p?at(p,6):sfxBus,g:.2,dur:e.lead||.8,f0:40,f1:80}); });
+    // sweep, grasp and pulse: a recording whose peak lands on the strike (windSfx), else the synth build; rise and slam stay synth
+    const W={sweep:['answer_sweep_wind',8,1],grasp:['answer_grasp_wind',6,1],pulse:['answer_pulse_wind',6,.8]}[e.kind];
+    if(W){ const L=e.lead||W[2]; if(windSfx(W[0],L,{pos:p,ref:W[1]})){ tp.log.push(W[0]); if(tp.log.length>60)tp.log.shift(); } else tfx(W[0],p,{ref:W[1],arg:{lead:L}}); }
+    else if(e.kind==='rise'||e.kind==='slam')TS.gWind(ctx.currentTime,p?at(p,6):sfxBus,{lead:e.lead||1}); });
   G.on('temple:bossHit',e=>{ if(ctx&&e&&!e.glare)tfx('tp_hit',null); });
   G.on('temple:bossDead',e=>{ tp.boss=false; if(!ctx||(e&&e.restored))return; tfx('tp_resolve',null,{delay:3.6}); });
   // the Lens: a thin bright hum while the beam is focused (lens.js emits lens:focus {on})
@@ -1696,11 +1802,11 @@ const tpAPI={ get active(){return tp.inside;}, get mix(){return +tp.k.toFixed(3)
    STAFF OILS AND FORAGE (oils.js, forage.js) — small, dry synth placeholders, driven only by their events. Spec: OILS.md.
    Kept low and short on purpose: a coat is on through whole fights, so nothing here may sit on top of the combat sounds,
    and none of it is a sweep or a whoosh: a cork, a rag on wood, a catch, a crackle, a sputter, a twig, a scraper.
-   Recorded files: none yet, so nothing is fetched. Reserved names for when they exist (add each to SFX_LIST and to OIL_REC):
-     oil_apply (dressing the staff), oil_ignite (a struck monster catching), oil_end (the coat running out),
-     forage_pick (picking gorse and the like), kiln_scrape (scraping pitch off the kiln).
+   Recorded files (OIL_REC, synth name -> stem; each plays only once its stem is in SFX_LIST and loaded, else the synth below):
+     oil_apply (dressing the staff), oil_catch (the coat catching), oil_end (the coat running out), oil_ignite (a struck monster
+     catching), oil_burn (a burn tick), forage_pick (picking gorse and the like), kiln_scrape (scraping pitch off the kiln).
    ===================================================================== */
-const OIL_REC={};   // synth name -> recorded stem, e.g. dress:'oil_apply' — empty until the files exist
+const OIL_REC={dress:'oil_apply',on:'oil_catch',off:'oil_end',ignite:'oil_ignite',burn:'oil_burn',pick:'forage_pick',scrape:'kiln_scrape'};   // synth name -> recorded stem
 const ol={log:[],burnT:-9,igniteT:-9,lastBurn:new WeakMap(),lastIgnite:new WeakMap()};
 /* -- synth placeholders: (t, out, o) -- */
 function crackle(t,out,n,g,spread){ for(let i=0;i<n;i++){ const tt=t+Math.random()*spread, d=rnd(.006,.022);
@@ -1736,7 +1842,7 @@ const OS={
 /** play an oil / forage sound: the recorded file if one is mapped and loaded, else the synth placeholder */
 function ofx(name,pos,o={}){
   if(!ctx)return null; ol.log.push(name); if(ol.log.length>60)ol.log.shift();
-  const rec=OIL_REC[name]; if(rec&&hasSfx(rec)){ const h=playSfx(rec,{pos,ref:o.ref||4,gain:o.gain==null?.8:o.gain}); if(h)return h; }
+  const rec=OIL_REC[name]; if(rec&&hasSfx(rec)){ const h=playSfx(rec,Object.assign({pos,ref:o.ref||4,gain:o.gain==null?.8:o.gain},o.sfx||{})); if(h)return h; }
   const fn=OS[name]; if(!fn)return null;
   fn(ctx.currentTime+(o.delay||0),o.dest||(pos?at(pos,o.ref||4):sfxBus),o.arg||{}); return true;
 }
@@ -1751,12 +1857,12 @@ function wireOils(){
     ofx('off',pNear(1.4),{ref:3}); });
   G.on('oil:ignite',e=>{ if(!ctx)return; const t=now(), k=oilKey(e);
     if(t-ol.igniteT<.12)return; ol.igniteT=t; if(k&&typeof k==='object')ol.lastIgnite.set(k,t);
-    ofx('ignite',oilAt(e)||pNear(1)); });
+    ofx('ignite',oilAt(e)||pNear(1),{sfx:{vary:.1}}); });
   // burn ticks: never more than one every .3 s overall, one a second per target, none right on top of that target's ignite
   G.on('oil:burn',e=>{ if(!ctx)return; const t=now(), k=oilKey(e);
     if(t-ol.burnT<.3)return;
     if(k&&typeof k==='object'){ if(t-(ol.lastBurn.get(k)||-9)<.8||t-(ol.lastIgnite.get(k)||-9)<.35)return; ol.lastBurn.set(k,t); }
-    ol.burnT=t; ofx('burn',oilAt(e)||pNear(1),{ref:3}); });
+    ol.burnT=t; ofx('burn',oilAt(e)||pNear(1),{ref:3,sfx:{vary:.1}}); });
   G.on('forage:pick',e=>{ if(!ctx||!e)return; const p=V3(e.pos)||pNear(.6);
     ofx(e.item==='pitch'?'scrape':'pick',p,{ref:3}); });
 }

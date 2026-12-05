@@ -736,7 +736,7 @@ const CARRY={slow:.55,lock:.05};
 function cairnOn(){ return stage()==='died'&&!!S.cairn.toy&&!S.cairn.done; }
 function pickStone(i){ if(carry.on||!cairnOn()||S.cairn.used.indexOf(i)>=0||S.cairn.stones>=NSTONES)return false; const P=G.player;
   carry.on=true; carry.i=i; carry.t=0; carry.after=0; try{ P.sheathe&&P.sheathe(); }catch(e){}
-  holdOn(); placeStones(); carriedAt(); knock(.14); G.emit('northIsleStory:stone',{phase:'pick',i}); return true; }
+  holdOn(); placeStones(); carriedAt(); knock(.14,'cairn_stone_pick',V(SHORE[i].x,H(SHORE[i].x,SHORE[i].z)+.2,SHORE[i].z)); G.emit('northIsleStory:stone',{phase:'pick',i}); return true; }
 function holdOn(){ const P=G.player; if(!P)return; P.speedMul=Math.min(P.speedMul==null?1:P.speedMul,CARRY.slow); P.actionLock=Math.max(P.actionLock||0,CARRY.lock); carry.set=true; }
 function holdOff(){ const P=G.player; if(!P||!carry.set)return; carry.set=false; if(!(P.actionLock>CARRY.lock+.01)){ P.actionLock=0; P.speedMul=1; } }
 /** the stone goes back to the beach (a roll, a blow, leaving, a load) */
@@ -748,7 +748,7 @@ function dropStone(why){ if(!carry.on)return false; const i=carry.i; carry.last=
 function setStone(){ if(!carry.on)return false; const C=S.cairn, i=carry.i; carry.on=false; carry.i=-1; holdOff();
   if(C.used.indexOf(i)<0)C.used.push(i); C.stones=Math.min(NSTONES,C.used.length); placeStones();
   if(C.stones===1)say(CAIRN_LINES.first,'Rowan',{flush:true,key:'nis-cairn-1'}); else if(C.stones===NSTONES)say(CAIRN_LINES.last,'Rowan',{flush:true,key:'nis-cairn-last'});
-  knock(.32);
+  knock(.32,'cairn_stone_set',V(SIXTH.x,cairnTop(C.stones),SIXTH.z));
   G.emit('northIsleStory:stone',{phase:'set',i,n:C.stones}); autosave(); return true; }
 function takeToy(){ if(S.cairn.toy||stage()!=='died')return; S.cairn.toy=1; look.dirty=true;
   try{ G.ui.toast&&G.ui.toast('The sixth cairn','Flat stones from the cove, up to the Margery’s corner'); }catch(e){}
@@ -757,8 +757,10 @@ function sixthUse(){ const C=S.cairn;
   if(carry.on)return setStone();
   if(C.toy&&C.stones>=NSTONES&&!C.done)return finishCairn();
   return read('sixth'); }
-/** stone on stone (the synth's thud: no recording of it) */
-function knock(g){ const A=G.audio; if(!A||!A.ready||!A.S||!A.context)return; try{ A.S.thud(A.context.currentTime,{g,f0:170,f1:70,dur:.16}); }catch(e){} }
+/** stone on stone: the recording `name` at pos when one is loaded, else the synth's thud at g */
+function knock(g,name,pos){ const A=G.audio; if(!A||!A.ready||!A.S||!A.context)return;
+  try{ if(name&&A.sfx&&A.sfx.play&&A.sfx.play(name,{pos,ref:4,vary:.06}))return; }catch(e){}
+  try{ A.S.thud(A.context.currentTime,{g,f0:170,f1:70,dur:.16}); }catch(e){} }
 const autosave=()=>{ try{ if(G.flow&&G.flow.writeSave)setTimeout(()=>{ if(isPlay())G.flow.writeSave(); },600); }catch(e){} };
 /* the toy goes on top; the held shot over the six cairns toward our light */
 let sceneOn=false;
