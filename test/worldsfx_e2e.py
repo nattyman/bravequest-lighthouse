@@ -307,7 +307,10 @@ async def suite(pg):
     # otherwise use the whole wall budget on a frame or two and never reach the drip
     TIMER = """(async()=>{ const r={k:C.mark()}, t0=performance.now(), a0=G.audio.context.currentTime, modes=new Set(), ins=new Set();
         const api=NAME.startsWith('cave_')?G.audio.cave:NAME.startsWith('uc_')?G.audio.undercroft:G.audio.temple;
-        for(let i=0;(i<60||performance.now()-t0<%d*1000)&&!C.has(r.k,NAME);i++){ C.step(2); modes.add(G.state.mode); ins.add(api.active); await new Promise(f=>setTimeout(f,50)); }
+        const ce=console.error, errs={}; console.error=function(m,e){ const k=String(m)+': '+String(e&&e.message||e).slice(0,120); errs[k]=(errs[k]||0)+1; return ce.apply(this,arguments); };
+        let steps=0, ticks=0, lastA=a0, jumps=[];
+        for(let i=0;(i<60||performance.now()-t0<%d*1000)&&!C.has(r.k,NAME);i++){ const a1=G.audio.context.currentTime; if(a1!==lastA){ ticks++; jumps.push(+(a1-lastA).toFixed(2)); lastA=a1; } C.step(2); steps+=2; modes.add(G.state.mode); ins.add(api.active); await new Promise(f=>setTimeout(f,50)); }
+        console.error=ce; r.steps=steps; r.errs=errs; r.ticks=ticks; r.bigJumps=jumps.filter(j=>j>.3).slice(0,12); r.maxJump=Math.max(0,...jumps);
         r.wall=+((performance.now()-t0)/1000).toFixed(1); r.audio=+(G.audio.context.currentTime-a0).toFixed(1);
         r.modes=[...modes]; r.inside=[...ins]; r.calls=api.log.slice(-6); r.raw=G.audio.sfx.log.slice(-6); return C.out(r,r.k,NAME); })()"""
     await sound('cave_drip', 'cave', 120, TIMER % 6)
