@@ -301,12 +301,21 @@ async def suite(pg):
     await sound('step_wetstone', 'spot_wetstone', 60, WALK, lambda r: walked(r) and r['groups'] == ['step_wetstone'])
     await run(pg, 'spot_wade', 60, CAVE_FIND % 'true', lambda r: r['spot'], needs=('cave',))
     await sound('step_wade', 'spot_wade', 60, WALK, lambda r: walked(r) and r['groups'] == ['step_wade'])
-    # drips: the cave's own ambience timer (every .25-1.5 s while inside). The dungeon ambience runs on the audio clock (real
-    # time), not on G.step, so TIMER steps the game a little and waits 50 ms between steps, up to `max` s of wall time AND at
-    # least 60 rounds: a runner that stalls for seconds inside one step (the timers take at most 1 s from any one frame) would
-    # otherwise use the whole wall budget on a frame or two and never reach the drip
-    TIMER = """(async()=>{ const r={k:C.mark()}, t0=performance.now(), a0=G.audio.context.currentTime; for(let i=0;(i<60||performance.now()-t0<%d*1000)&&!C.has(r.k,NAME);i++){ C.step(2); await new Promise(f=>setTimeout(f,50)); }
-        r.wall=+((performance.now()-t0)/1000).toFixed(1); r.audio=+(G.audio.context.currentTime-a0).toFixed(1); return C.out(r,r.k,NAME); })()"""
+    # drips: the cave's own ambience timer (every .25-1.5 s while inside). The dungeon timers run on the audio clock (real time),
+    # not on G.step, and take at most 1 s from any one frame (audio.js clamps a frame's dt to 1 s): a runner that stalls for
+    # several seconds inside one step (seen on GitHub's runners: 5-8 s) moves the timer on by only 1 s, so a check that counted
+    # wall time missed drips that hadn't yet had their time. TIMER steps the game a little and waits 50 ms between steps, and
+    # counts the time the timers actually got (the audio clock between steps, capped at 1 s each, as the game does) until that
+    # passes the given seconds (well over the longest interval) or a drip plays; wall time only bounds it (100 s)
+    TIMER = """(async()=>{ const r={k:C.mark()}, t0=performance.now(), a0=G.audio.context.currentTime, modes=new Set(), ins=new Set();
+        const api=NAME.startsWith('cave_')?G.audio.cave:NAME.startsWith('uc_')?G.audio.undercroft:G.audio.temple;
+        let tt=0, steps=0, lastA=a0; const stalls=[];
+        while(tt<%d&&performance.now()-t0<100000&&!C.has(r.k,NAME)){ const a1=G.audio.context.currentTime, d=a1-lastA; lastA=a1;
+          if(d>1)stalls.push(+d.toFixed(1)); tt+=Math.min(1,Math.max(0,d)); C.step(2); steps+=2; modes.add(G.state.mode); ins.add(api.active);
+          await new Promise(f=>setTimeout(f,50)); }
+        r.timer=+tt.toFixed(1); r.steps=steps; r.stalls=stalls.slice(0,12);
+        r.wall=+((performance.now()-t0)/1000).toFixed(1); r.audio=+(G.audio.context.currentTime-a0).toFixed(1);
+        r.modes=[...modes]; r.inside=[...ins]; r.calls=api.log.slice(-6); r.raw=G.audio.sfx.log.slice(-6); return C.out(r,r.k,NAME); })()"""
     await sound('cave_drip', 'cave', 120, TIMER % 6)
     # the far boom (its timer runs 8-15 s): G.audio.cave.play, the cave's own player for its reserved names
     await sound('cave_boom', 'cave', 30, """(()=>{ const p=G.player.pos, r={k:C.mark()}; r.ret=G.audio.cave.play(NAME,{x:p.x+20,y:p.y-3,z:p.z}); C.step(2); return C.out(r,r.k,NAME); })()""")
@@ -330,13 +339,13 @@ async def suite(pg):
     # uc_enter: the boss debug's enter (G.undercroft.enter, emits undercroft:enter)
     await sound('uc_enter', 'island', 60, """(()=>{ const r={k:C.mark()}; r.room=G.undercroftBoss.debug.enter('cellars'); C.calm(); C.step(15); r.inside=G.audio.undercroft.active; window.__uc=r.inside; return C.out(r,r.k,NAME); })()""")
     await run(pg, 'undercroft', 30, "(()=>({inside:G.audio.undercroft.active}))()", lambda r: r['inside'], needs=('island',))
-    # drips: the Undercroft's ambience timer (every .5-2.2 s, audio clock)
+    # drips: the Undercroft's ambience timer (every .5-2.2 s, audio clock; TIMER counts the time it gets)
     await sound('uc_drip', 'undercroft', 120, TIMER % 8)
     # a blow on the Tithe-Keeper: undercroft_boss.js emits undercroft:bossHit, which plays it
     await sound('uc_hit', 'undercroft', 30, """(()=>{ const r={k:C.mark()}; G.emit('undercroft:bossHit',{}); C.step(2); return C.out(r,r.k,NAME); })()""")
     await run(pg, 'temple', 60, """(()=>{ const room=G.templeBoss.debug.enter('nave'); C.calm(); C.step(15); return {room,inside:G.audio.temple.active}; })()""",
         lambda r: r['inside'], needs=('island',))
-    # drips: the Vigil's ambience timer (every 1.2-3.5 s, audio clock)
+    # drips: the Vigil's ambience timer (every 1.2-3.5 s, audio clock; TIMER counts the time it gets)
     await sound('tp_drip', 'temple', 120, TIMER % 12)
     # a blow on the Answer: temple_boss.js emits temple:bossHit, which plays it
     await sound('tp_hit', 'temple', 30, """(()=>{ const r={k:C.mark()}; G.emit('temple:bossHit',{}); C.step(2); return C.out(r,r.k,NAME); })()""")

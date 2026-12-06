@@ -41,8 +41,14 @@ async def main():
             await pg.evaluate(f"window.__hold='{state}'; G.step(1/30,{max(3,ms//33)})")
         for st in ['chase','windup','attack','recover']: await hold(st)
         for st in ['hurt','flee','recover','chase']: await hold(st)
-        for _ in range(3):   # the circling-back growl is occasional (60%, at most every 5 s per hound)
-            await pg.evaluate('window.__hold=null'); await pg.wait_for_timeout(5200); await hold('recover',100); await hold('chase',100)
+        # the circling-back growl is occasional (60%, at most every 5 s per hound on the audio clock): the 5 s are waited out and
+        # the 60% roll is held at "yes" for these few frames (Math.random above .4), so one circle-back always growls
+        await pg.evaluate('window.__hold=null'); await pg.wait_for_timeout(5600)
+        await pg.evaluate("window.__rnd=Math.random; Math.random=()=>.99")
+        try:
+            await hold('recover',100); await hold('chase',100)
+        finally:
+            await pg.evaluate("Math.random=window.__rnd")
         await pg.evaluate("window.__hold=null; G.monsters.kill(window.__h,{}); G.step(1/30,6)")
         pl = await pg.evaluate("G.audio.sfx.log")
         for g in ['notice','windup','bite','hurt','flee','growl','death']:
