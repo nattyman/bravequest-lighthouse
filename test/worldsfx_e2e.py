@@ -305,8 +305,11 @@ async def suite(pg):
     # time), not on G.step, so TIMER steps the game a little and waits 50 ms between steps, up to `max` s of wall time AND at
     # least 60 rounds: a runner that stalls for seconds inside one step (the timers take at most 1 s from any one frame) would
     # otherwise use the whole wall budget on a frame or two and never reach the drip
-    TIMER = """(async()=>{ const r={k:C.mark()}, t0=performance.now(), a0=G.audio.context.currentTime; for(let i=0;(i<60||performance.now()-t0<%d*1000)&&!C.has(r.k,NAME);i++){ C.step(2); await new Promise(f=>setTimeout(f,50)); }
-        r.wall=+((performance.now()-t0)/1000).toFixed(1); r.audio=+(G.audio.context.currentTime-a0).toFixed(1); return C.out(r,r.k,NAME); })()"""
+    TIMER = """(async()=>{ const r={k:C.mark()}, t0=performance.now(), a0=G.audio.context.currentTime, modes=new Set(), ins=new Set();
+        const api=NAME.startsWith('cave_')?G.audio.cave:NAME.startsWith('uc_')?G.audio.undercroft:G.audio.temple;
+        for(let i=0;(i<60||performance.now()-t0<%d*1000)&&!C.has(r.k,NAME);i++){ C.step(2); modes.add(G.state.mode); ins.add(api.active); await new Promise(f=>setTimeout(f,50)); }
+        r.wall=+((performance.now()-t0)/1000).toFixed(1); r.audio=+(G.audio.context.currentTime-a0).toFixed(1);
+        r.modes=[...modes]; r.inside=[...ins]; r.calls=api.log.slice(-6); r.raw=G.audio.sfx.log.slice(-6); return C.out(r,r.k,NAME); })()"""
     await sound('cave_drip', 'cave', 120, TIMER % 6)
     # the far boom (its timer runs 8-15 s): G.audio.cave.play, the cave's own player for its reserved names
     await sound('cave_boom', 'cave', 30, """(()=>{ const p=G.player.pos, r={k:C.mark()}; r.ret=G.audio.cave.play(NAME,{x:p.x+20,y:p.y-3,z:p.z}); C.step(2); return C.out(r,r.k,NAME); })()""")

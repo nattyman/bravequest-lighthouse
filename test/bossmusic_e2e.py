@@ -17,6 +17,14 @@ async def main():
         await pg.goto(URL, timeout=180000); await pg.wait_for_timeout(4000)
         await pg.evaluate("document.getElementById('begin').click(); G.audio.unlock&&G.audio.unlock()")
         M = "G.audio.music"
+        async def stopped(js, song, budget=15000):
+            """polls js every 250 ms until song(result) has stopped playing, or budget ms pass; returns the last result"""
+            r = None
+            for _ in range(budget // 250):
+                await pg.wait_for_timeout(250)
+                r = await pg.evaluate(js)
+                if not song(r)['playing']: break
+            return r
         # the boss file is fetched only after the island stems decode
         r = None
         for _ in range(60):
@@ -36,8 +44,9 @@ async def main():
         # the fight ends: fades, then stops
         await pg.evaluate(f"{M}.setOverride(null)"); await pg.wait_for_timeout(1500)
         r1 = await pg.evaluate(f"{M}.bossSong")
-        await pg.wait_for_timeout(4500)
-        r2 = await pg.evaluate(f"({{boss:{M}.bossSong, g:{M}.groups}})")
+        # it stops on the first music update after its 3.5 s fade (audio clock), once quiet: on a busy runner that update can come
+        # late, so wait for it (up to 15 s) instead of looking once at a fixed moment
+        r2 = await stopped(f"({{boss:{M}.bossSong, g:{M}.groups}})", lambda x: x['boss'])
         check('fadesThenStops', r1['playing'] and r1['target'] < 1.0 and not r2['boss']['playing'] and r2['boss']['target'] < .06, {'mid':r1['target'],'end':r2['boss']})
         check('themeReturns', r2['g']['core']['target'] > .3, r2['g']['core'])
         # next fight starts from the top again; the Undertow (caveBoss) uses it too
@@ -45,8 +54,8 @@ async def main():
         r = await pg.evaluate(f"({{s:{M}.state, boss:{M}.bossSong, syn:{M}.synth}})")
         check('restartsFresh', r['boss']['playing'] and r['boss']['starts']==2 and r['syn']['caveBoss'] < .05, r)
         # dying mid-fight fades it out
-        await pg.evaluate(f"{M}.setOverride('dead')"); await pg.wait_for_timeout(6000)
-        r = await pg.evaluate(f"{M}.bossSong")
+        await pg.evaluate(f"{M}.setOverride('dead')")
+        r = await stopped(f"{M}.bossSong", lambda x: x)
         check('deathFades', not r['playing'], r)
         await pg.evaluate(f"{M}.setOverride(null)")
         check('noPageErrors', not errs, errs[:3])
