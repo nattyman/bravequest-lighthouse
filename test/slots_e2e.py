@@ -286,7 +286,13 @@ async def main():
             async with pg.expect_navigation(wait_until='domcontentloaded', timeout=90000):
                 await pg.evaluate("G.account.signOut()")
             await pg.wait_for_function("window.G&&G.state&&G.state.mode==='title'&&!document.getElementById('begin').disabled&&G.slots", timeout=240000)
-            await pg.evaluate("G.account.ready"); await pg.wait_for_timeout(600); await pg.evaluate("G.slots.debug.gap(0)")
+            await pg.evaluate("G.account.ready"); await pg.evaluate("G.slots.debug.gap(0)")
+            # the title fills in its Continue button and notes a moment after the account settles: on a busy runner that can take
+            # longer than a fixed wait, so wait for it (up to 30 s; the check below still says what was missing)
+            try: await pg.wait_for_function("(()=>{ const c=document.getElementById('continue'), n=document.getElementById('slotNote');"
+                                            " return c&&!c.hidden&&c.getClientRects().length>0&&/Guest game/.test(document.getElementById('saveInfo').textContent)"
+                                            "&&!!n&&/signed out/.test(n.textContent); })()", timeout=30000, polling=100)
+            except Exception: pass
             s = await st(pg)
             check('signOutTitle', s['acc'] == 'out' and s['tcont'] and 'Guest game' in s['info'] and 'signed out' in s['slotNote'] and s['key'] is None and s['guest'] == json.dumps(G1), s)
         await step('signOutMidGame', signOutMidGame, ('newGame',))
